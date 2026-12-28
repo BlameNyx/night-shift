@@ -9,6 +9,7 @@ public struct NightShiftIslandSnapshot: Codable, Hashable, Sendable {
     public var timerEndDate: Date?
     public var timerFinishedLineUntil: Date?
     public var hoodieColor: NyxHoodieColor
+    public var outfit: NyxOutfit
     public var currentLine: String
     public var currentState: NyxIslandState
     public var activityStartedAt: Date?
@@ -22,6 +23,7 @@ public struct NightShiftIslandSnapshot: Codable, Hashable, Sendable {
         timerEndDate: Date? = nil,
         timerFinishedLineUntil: Date? = nil,
         hoodieColor: NyxHoodieColor = .gothicBlack,
+        outfit: NyxOutfit = .hoodie,
         currentLine: String = "Still here. Still unbothered.",
         currentState: NyxIslandState = .idle,
         activityStartedAt: Date? = nil,
@@ -34,11 +36,28 @@ public struct NightShiftIslandSnapshot: Codable, Hashable, Sendable {
         self.timerEndDate = timerEndDate
         self.timerFinishedLineUntil = timerFinishedLineUntil
         self.hoodieColor = hoodieColor
+        self.outfit = outfit
         self.currentLine = currentLine
         self.currentState = currentState
         self.activityStartedAt = activityStartedAt
         self.lastUpdatedAt = lastUpdatedAt
         self.lastUpdateSource = lastUpdateSource
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.isCharging = try c.decodeIfPresent(Bool.self, forKey: .isCharging) ?? false
+        self.batteryPercent = try c.decodeIfPresent(Int.self, forKey: .batteryPercent)
+        self.timerStartDate = try c.decodeIfPresent(Date.self, forKey: .timerStartDate)
+        self.timerEndDate = try c.decodeIfPresent(Date.self, forKey: .timerEndDate)
+        self.timerFinishedLineUntil = try c.decodeIfPresent(Date.self, forKey: .timerFinishedLineUntil)
+        self.hoodieColor = try c.decodeIfPresent(NyxHoodieColor.self, forKey: .hoodieColor) ?? .gothicBlack
+        self.outfit = try c.decodeIfPresent(NyxOutfit.self, forKey: .outfit) ?? .hoodie
+        self.currentLine = try c.decodeIfPresent(String.self, forKey: .currentLine) ?? "Still here. Still unbothered."
+        self.currentState = try c.decodeIfPresent(NyxIslandState.self, forKey: .currentState) ?? .idle
+        self.activityStartedAt = try c.decodeIfPresent(Date.self, forKey: .activityStartedAt)
+        self.lastUpdatedAt = try c.decodeIfPresent(Date.self, forKey: .lastUpdatedAt) ?? .now
+        self.lastUpdateSource = try c.decodeIfPresent(String.self, forKey: .lastUpdateSource) ?? "App"
     }
 }
 
@@ -469,6 +488,15 @@ public final class NightShiftIslandCoordinator: @unchecked Sendable {
         snapshot.hoodieColor = color
         snapshot.lastUpdatedAt = now
         _ = await pushOrUpdateIfActive(snapshot: snapshot, now: now)
+    }
+
+    @MainActor
+    public func setOutfit(_ outfit: NyxOutfit, now: Date = .now) async {
+        var snapshot = loadSnapshot()
+        guard snapshot.outfit != outfit else { return }
+        snapshot.outfit = outfit
+        snapshot.lastUpdatedAt = now
+        saveSnapshot(snapshot)
     }
 
     @MainActor

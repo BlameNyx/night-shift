@@ -25,6 +25,10 @@
 		E00000000000000000000031 /* NyxLineCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000007 /* NyxLineCatalog.swift */; };
 		E00000000000000000000032 /* NightShiftIslandCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000008 /* NightShiftIslandCoordinator.swift */; };
 		E00000000000000000000033 /* NightShiftIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000009 /* NightShiftIntents.swift */; };
+		E00000000000000000000034 /* MoonPhaseCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0000000000000000000000A /* MoonPhaseCalculator.swift */; };
+		E00000000000000000000035 /* RoomInteractiveOverlays.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0000000000000000000001B /* RoomInteractiveOverlays.swift */; };
+		E00000000000000000000036 /* OutfitsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0000000000000000000001C /* OutfitsSheetView.swift */; };
+		E00000000000000000000037 /* RoomFeatureSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0000000000000000000001D /* RoomFeatureSheets.swift */; };
 		E00000000000000000000011 /* NightShiftConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000001 /* NightShiftConstants.swift */; };
 		E00000000000000000000012 /* NightShiftAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000002 /* NightShiftAttributes.swift */; };
 		E00000000000000000000013 /* NightShiftWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000021 /* NightShiftWidgetBundle.swift */; };
@@ -37,6 +41,7 @@
 		E0000000000000000000001A /* NightShiftIslandCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000008 /* NightShiftIslandCoordinator.swift */; };
 		E0000000000000000000001B /* NightShiftIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000009 /* NightShiftIntents.swift */; };
 		E0000000000000000000001C /* NightShiftWakeControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000025 /* NightShiftWakeControl.swift */; };
+		E0000000000000000000001D /* MoonPhaseCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0000000000000000000000A /* MoonPhaseCalculator.swift */; };
 		E00000000000000000000021 /* NightShiftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000031 /* NightShiftTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -84,6 +89,7 @@
 		D00000000000000000000007 /* NyxLineCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NyxLineCatalog.swift; sourceTree = "<group>"; };
 		D00000000000000000000008 /* NightShiftIslandCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightShiftIslandCoordinator.swift; sourceTree = "<group>"; };
 		D00000000000000000000009 /* NightShiftIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightShiftIntents.swift; sourceTree = "<group>"; };
+		D0000000000000000000000A /* MoonPhaseCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoonPhaseCalculator.swift; sourceTree = "<group>"; };
 		D00000000000000000000011 /* NightShiftApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightShiftApp.swift; sourceTree = "<group>"; };
 		D00000000000000000000012 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		D00000000000000000000013 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -94,6 +100,9 @@
 		D00000000000000000000018 /* IslandPreviewGalleryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandPreviewGalleryView.swift; sourceTree = "<group>"; };
 		D00000000000000000000019 /* RoomBehaviorController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomBehaviorController.swift; sourceTree = "<group>"; };
 		D0000000000000000000001A /* IslandControlSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandControlSheetView.swift; sourceTree = "<group>"; };
+		D0000000000000000000001B /* RoomInteractiveOverlays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomInteractiveOverlays.swift; sourceTree = "<group>"; };
+		D0000000000000000000001C /* OutfitsSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutfitsSheetView.swift; sourceTree = "<group>"; };
+		D0000000000000000000001D /* RoomFeatureSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomFeatureSheets.swift; sourceTree = "<group>"; };
 		D00000000000000000000021 /* NightShiftWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightShiftWidgetBundle.swift; sourceTree = "<group>"; };
 		D00000000000000000000022 /* NightShiftLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightShiftLiveActivity.swift; sourceTree = "<group>"; };
 		D00000000000000000000023 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -159,6 +168,7 @@
 				D00000000000000000000007 /* NyxLineCatalog.swift */,
 				D00000000000000000000008 /* NightShiftIslandCoordinator.swift */,
 				D00000000000000000000009 /* NightShiftIntents.swift */,
+				D0000000000000000000000A /* MoonPhaseCalculator.swift */,
 				D00000000000000000000006 /* SharedAssets.xcassets */,
 			);
 			path = Shared;
@@ -173,6 +183,9 @@
 				D00000000000000000000017 /* RoomSceneView.swift */,
 				D00000000000000000000018 /* IslandPreviewGalleryView.swift */,
 				D0000000000000000000001A /* IslandControlSheetView.swift */,
+				D0000000000000000000001B /* RoomInteractiveOverlays.swift */,
+				D0000000000000000000001C /* OutfitsSheetView.swift */,
+				D0000000000000000000001D /* RoomFeatureSheets.swift */,
 				D00000000000000000000019 /* RoomBehaviorController.swift */,
 				D00000000000000000000013 /* Assets.xcassets */,
 				D00000000000000000000014 /* Info.plist */,
@@ -340,12 +353,16 @@
 				E00000000000000000000031 /* NyxLineCatalog.swift in Sources */,
 				E00000000000000000000032 /* NightShiftIslandCoordinator.swift in Sources */,
 				E00000000000000000000033 /* NightShiftIntents.swift in Sources */,
+				E00000000000000000000034 /* MoonPhaseCalculator.swift in Sources */,
 				E00000000000000000000003 /* NightShiftApp.swift in Sources */,
 				E00000000000000000000004 /* ContentView.swift in Sources */,
 				E00000000000000000000007 /* LiveActivityPushManager.swift in Sources */,
 				E0000000000000000000000B /* RoomSceneView.swift in Sources */,
 				E0000000000000000000000C /* IslandPreviewGalleryView.swift in Sources */,
 				E0000000000000000000000F /* IslandControlSheetView.swift in Sources */,
+				E00000000000000000000035 /* RoomInteractiveOverlays.swift in Sources */,
+				E00000000000000000000036 /* OutfitsSheetView.swift in Sources */,
+				E00000000000000000000037 /* RoomFeatureSheets.swift in Sources */,
 				E0000000000000000000000D /* RoomBehaviorController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -362,6 +379,7 @@
 				E00000000000000000000019 /* NyxLineCatalog.swift in Sources */,
 				E0000000000000000000001A /* NightShiftIslandCoordinator.swift in Sources */,
 				E0000000000000000000001B /* NightShiftIntents.swift in Sources */,
+				E0000000000000000000001D /* MoonPhaseCalculator.swift in Sources */,
 				E00000000000000000000013 /* NightShiftWidgetBundle.swift in Sources */,
 				E00000000000000000000014 /* NightShiftLiveActivity.swift in Sources */,
 				E0000000000000000000001C /* NightShiftWakeControl.swift in Sources */,

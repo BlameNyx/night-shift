@@ -6,28 +6,34 @@ import SwiftUI
 public struct NyxView: View {
     public let expression: NyxExpression
     public let accessory: NyxAccessory
+    public let outfit: NyxOutfit
     public let hoodieColor: NyxHoodieColor
     public let detailLevel: NyxDetailLevel
     public let pose: NyxPose
     public let walkPhase: CGFloat
     public let isBlinking: Bool
+    public let moodSway: CGFloat
 
     public init(
         expression: NyxExpression = .sleepy,
         accessory: NyxAccessory = .none,
+        outfit: NyxOutfit = .hoodie,
         hoodieColor: NyxHoodieColor = .gothicBlack,
         detailLevel: NyxDetailLevel = .full,
         pose: NyxPose = .standing,
         walkPhase: CGFloat = 0,
-        isBlinking: Bool = false
+        isBlinking: Bool = false,
+        moodSway: CGFloat = 0
     ) {
         self.expression = expression
         self.accessory = accessory
+        self.outfit = outfit
         self.hoodieColor = hoodieColor
         self.detailLevel = detailLevel
         self.pose = pose
         self.walkPhase = walkPhase
         self.isBlinking = isBlinking
+        self.moodSway = moodSway
     }
 
     private var viewport: CGRect { NyxViewport.forDetail(detailLevel) }
@@ -74,7 +80,7 @@ public struct NyxView: View {
                     backHairLayer(c, inkW: inkW)
                     if isFullBody {
                         legsAndBootsLayer(c, inkW: inkW)
-                        fullBodyHoodieLayer(c, inkW: inkW)
+                        fullBodyOutfitLayer(c, inkW: inkW)
                     } else if showBody {
                         hoodieLayer(c, inkW: inkW)
                     }
@@ -98,7 +104,7 @@ public struct NyxView: View {
                     accessoryLayer(c, inkW: inkW)
                 }
                 .offset(y: bodyDrop)
-                .rotationEffect(.degrees(sleepTilt), anchor: .bottom)
+                .rotationEffect(.degrees(sleepTilt + Double(moodSway)), anchor: .bottom)
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
@@ -112,9 +118,10 @@ public struct NyxView: View {
         var parts: [String] = ["Nyx", expression.displayName.lowercased()]
         if isFullBody {
             parts.append(pose.displayName.lowercased())
+            parts.append("wearing \(outfit.displayName.lowercased())")
         }
         if accessory != .none {
-            parts.append("wearing \(accessory.displayName.lowercased())")
+            parts.append("with \(accessory.displayName.lowercased())")
         }
         return parts.joined(separator: ", ")
     }
@@ -186,36 +193,138 @@ public struct NyxView: View {
     ) -> some View {
         let bottomY = 202 - lift
         let legH = max(22, bottomY - topY)
-        let legBox = c.box(x: centerX - 7, y: topY, w: 14, h: legH)
         let bootX = centerX - (footDir < 0 ? 12.0 : 9.0)
 
-        return ZStack {
-            // Striped gothic sock/thigh-high (Concept 1 look)
-            Path(roundedRect: legBox, cornerRadius: c.len(5))
-                .fill(sockDark)
-
-            // Alternating muted-violet stripes clipped to leg
-            ZStack {
-                ForEach(0..<4, id: \.self) { idx in
-                    let sy = topY + 7 + CGFloat(idx) * 8.5
-                    if sy + 3.5 < bottomY - 2 {
-                        Path(c.box(x: centerX - 7, y: sy, w: 14, h: 4.0))
-                            .fill(sockStripe.opacity(0.92))
+        switch outfit {
+        case .moonPajamas:
+            let legBox = c.box(x: centerX - 8.5, y: topY - 4, w: 17, h: legH + 4)
+            return AnyView(
+                ZStack {
+                    Path(roundedRect: legBox, cornerRadius: c.len(6))
+                        .fill(
+                            LinearGradient(
+                                colors: [Color(red: 0.16, green: 0.15, blue: 0.34), Color(red: 0.11, green: 0.10, blue: 0.24)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                    // Scattered golden stars & tiny moons clipped to pajama pant leg
+                    ZStack {
+                        Circle()
+                            .fill(moonGold.opacity(0.85))
+                            .frame(width: c.len(2.4), height: c.len(2.4))
+                            .position(c.pt(centerX - 3, topY + 12))
+                        NyxCrescentMoonShape()
+                            .fill(moonGold.opacity(0.82))
+                            .frame(width: c.len(5.2), height: c.len(5.2))
+                            .position(c.pt(centerX + 3, topY + 26))
                     }
+                    .clipShape(Path(roundedRect: legBox, cornerRadius: c.len(6)))
+                    Path(roundedRect: legBox, cornerRadius: c.len(6))
+                        .stroke(inkColor, lineWidth: inkW)
+                    // Plush lavender moon slipper
+                    plushSlipper(c, x: bootX - 0.5, y: bottomY - 2, w: 22, h: 15, inkW: inkW)
                 }
-            }
-            .clipShape(Path(roundedRect: legBox, cornerRadius: c.len(5)))
+            )
 
-            // Slight vertical highlight + crisp dark ink outline
-            Path(roundedRect: legBox, cornerRadius: c.len(5))
-                .stroke(inkColor, lineWidth: inkW)
+        case .blackDress:
+            let legBox = c.box(x: centerX - 7, y: topY, w: 14, h: legH)
+            return AnyView(
+                ZStack {
+                    // Sheer charcoal-violet tights
+                    Path(roundedRect: legBox, cornerRadius: c.len(5))
+                        .fill(Color(red: 0.13, green: 0.10, blue: 0.18))
+                    Path(roundedRect: legBox, cornerRadius: c.len(5))
+                        .stroke(inkColor, lineWidth: inkW)
+                    Path(c.box(x: centerX - 6.5, y: topY + 4, w: 13, h: 4.5))
+                        .fill(Color.black.opacity(0.28))
+                    // Tall gothic buckled boot
+                    tallGothicBoot(c, x: bootX, y: bottomY - 12, w: 21, h: 26, inkW: inkW)
+                }
+            )
 
-            // Subtle upper hem shadow from hoodie
-            Path(c.box(x: centerX - 6.5, y: topY + 4, w: 13, h: 4.5))
-                .fill(Color.black.opacity(0.28))
+        case .hoodie, .bandShirt:
+            let legBox = c.box(x: centerX - 7, y: topY, w: 14, h: legH)
+            return AnyView(
+                ZStack {
+                    Path(roundedRect: legBox, cornerRadius: c.len(5))
+                        .fill(sockDark)
+                    ZStack {
+                        ForEach(0..<4, id: \.self) { idx in
+                            let sy = topY + 7 + CGFloat(idx) * 8.5
+                            if sy + 3.5 < bottomY - 2 {
+                                Path(c.box(x: centerX - 7, y: sy, w: 14, h: 4.0))
+                                    .fill(sockStripe.opacity(0.92))
+                            }
+                        }
+                    }
+                    .clipShape(Path(roundedRect: legBox, cornerRadius: c.len(5)))
+                    Path(roundedRect: legBox, cornerRadius: c.len(5))
+                        .stroke(inkColor, lineWidth: inkW)
+                    Path(c.box(x: centerX - 6.5, y: topY + 4, w: 13, h: 4.5))
+                        .fill(Color.black.opacity(0.28))
+                    lacedBoot(c, x: bootX, y: bottomY - 4, w: 21, h: 18, inkW: inkW)
+                }
+            )
+        }
+    }
 
-            // Chunky laced platform boot
-            lacedBoot(c, x: bootX, y: bottomY - 4, w: 21, h: 18, inkW: inkW)
+    private func tallGothicBoot(
+        _ c: NyxCoord,
+        x: CGFloat,
+        y: CGFloat,
+        w: CGFloat,
+        h: CGFloat,
+        inkW: CGFloat
+    ) -> some View {
+        let shaftBox = c.box(x: x + 2.5, y: y, w: w - 5, h: h - 10)
+        let upperBox = c.box(x: x, y: y + h - 17, w: w, h: 12.5)
+        let soleBox = c.box(x: x - 0.5, y: y + h - 6, w: w + 1, h: 6.2)
+        return ZStack {
+            Path(roundedRect: shaftBox, cornerRadius: c.len(3.5))
+                .fill(bootBlack)
+                .overlay(Path(roundedRect: shaftBox, cornerRadius: c.len(3.5)).stroke(inkColor, lineWidth: inkW * 0.9))
+            // Tiny silver buckle strap
+            Path(c.box(x: x + 2.5, y: y + 4.5, w: w - 5, h: 2.5))
+                .fill(chokerMoon.opacity(0.7))
+            Path(roundedRect: upperBox, cornerRadius: c.len(6))
+                .fill(
+                    LinearGradient(
+                        colors: [Color(red: 0.16, green: 0.13, blue: 0.22), bootBlack],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .overlay(Path(roundedRect: upperBox, cornerRadius: c.len(6)).stroke(inkColor, lineWidth: inkW))
+            Path(roundedRect: soleBox, cornerRadius: c.len(2.8))
+                .fill(bootSole)
+                .overlay(Path(roundedRect: soleBox, cornerRadius: c.len(2.8)).stroke(inkColor, lineWidth: inkW * 0.9))
+        }
+    }
+
+    private func plushSlipper(
+        _ c: NyxCoord,
+        x: CGFloat,
+        y: CGFloat,
+        w: CGFloat,
+        h: CGFloat,
+        inkW: CGFloat
+    ) -> some View {
+        let box = c.box(x: x, y: y, w: w, h: h)
+        return ZStack {
+            Path(roundedRect: box, cornerRadius: c.len(7.5))
+                .fill(
+                    LinearGradient(
+                        colors: [Color(red: 0.58, green: 0.49, blue: 0.84), Color(red: 0.42, green: 0.34, blue: 0.67)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .overlay(Path(roundedRect: box, cornerRadius: c.len(7.5)).stroke(inkColor, lineWidth: inkW * 0.9))
+            NyxCrescentMoonShape()
+                .fill(moonGold)
+                .frame(width: c.len(6.5), height: c.len(6.5))
+                .position(c.pt(x + w * 0.5, y + h * 0.48))
         }
     }
 
@@ -320,6 +429,200 @@ public struct NyxView: View {
                     .fill(hoodieColor.accentColor)
                     .frame(width: c.len(18), height: c.len(18))
                     .position(c.pt(51, 134))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func fullBodyOutfitLayer(_ c: NyxCoord, inkW: CGFloat) -> some View {
+        switch outfit {
+        case .hoodie:
+            fullBodyHoodieLayer(c, inkW: inkW)
+        case .blackDress:
+            fullBodyBlackDressLayer(c, inkW: inkW)
+        case .bandShirt:
+            fullBodyBandShirtLayer(c, inkW: inkW)
+        case .moonPajamas:
+            fullBodyMoonPajamasLayer(c, inkW: inkW)
+        }
+    }
+
+    private func fullBodyBlackDressLayer(_ c: NyxCoord, inkW: CGFloat) -> some View {
+        let dressTop = Color(red: 0.145, green: 0.114, blue: 0.212)
+        let dressBottom = Color(red: 0.067, green: 0.047, blue: 0.106)
+        let lace = Color(red: 0.78, green: 0.71, blue: 0.96)
+        return ZStack {
+            // Neck with soft chin shadow
+            Path(c.box(x: 43, y: 80, w: 16, h: 20))
+                .fill(LinearGradient(colors: [skinShadow, skinBase], startPoint: .top, endPoint: .bottom))
+
+            // Gothic A-line dress
+            NyxGothicDressShape(viewport: viewport)
+                .fill(LinearGradient(colors: [dressTop, dressBottom], startPoint: .top, endPoint: .bottom))
+
+            // Subtle skirt pleat fold shadows
+            Path { p in
+                p.move(to: c.pt(42, 134))
+                p.addLine(to: c.pt(33, 173))
+                p.move(to: c.pt(51, 134))
+                p.addLine(to: c.pt(51, 175))
+                p.move(to: c.pt(60, 134))
+                p.addLine(to: c.pt(69, 173))
+            }
+            .stroke(Color.black.opacity(0.32), style: StrokeStyle(lineWidth: c.len(2.2), lineCap: .round))
+
+            // Lavender lace trim near hem
+            Path { p in
+                p.move(to: c.pt(17, 169))
+                p.addQuadCurve(to: c.pt(51, 174), control: c.pt(34, 176))
+                p.addQuadCurve(to: c.pt(85, 169), control: c.pt(68, 176))
+            }
+            .stroke(lace.opacity(0.45), style: StrokeStyle(lineWidth: c.len(2.4), lineCap: .round, dash: [c.len(3), c.len(2)]))
+
+            NyxGothicDressShape(viewport: viewport)
+                .stroke(inkColor, lineWidth: inkW)
+
+            // Peter-Pan lace collar
+            Path { p in
+                p.addEllipse(in: c.ellipse(cx: 43, cy: 100.5, rx: 8.5, ry: 4.5))
+                p.addEllipse(in: c.ellipse(cx: 59, cy: 100.5, rx: 8.5, ry: 4.5))
+            }
+            .fill(lace.opacity(0.88))
+            .overlay(
+                Path { p in
+                    p.addEllipse(in: c.ellipse(cx: 43, cy: 100.5, rx: 8.5, ry: 4.5))
+                    p.addEllipse(in: c.ellipse(cx: 59, cy: 100.5, rx: 8.5, ry: 4.5))
+                }
+                .stroke(inkColor, lineWidth: inkW * 0.7)
+            )
+
+            // Waist sash + tiny silver crescent clasp
+            Path(c.box(x: 34, y: 129.5, w: 34, h: 5.5))
+                .fill(Color(red: 0.25, green: 0.19, blue: 0.39))
+                .overlay(Path(c.box(x: 34, y: 129.5, w: 34, h: 5.5)).stroke(inkColor, lineWidth: inkW * 0.65))
+            NyxCrescentMoonShape()
+                .fill(chokerMoon)
+                .frame(width: c.len(7.5), height: c.len(7.5))
+                .position(c.pt(51, 132.2))
+        }
+    }
+
+    private func fullBodyBandShirtLayer(_ c: NyxCoord, inkW: CGFloat) -> some View {
+        let teeTop = Color(red: 0.18, green: 0.17, blue: 0.22)
+        let teeBottom = Color(red: 0.11, green: 0.10, blue: 0.14)
+        let skirtColor = Color(red: 0.10, green: 0.08, blue: 0.15)
+        let waveColor = Color(red: 0.62, green: 0.90, blue: 0.88)
+        return ZStack {
+            // Neck
+            Path(c.box(x: 43, y: 80, w: 16, h: 20))
+                .fill(LinearGradient(colors: [skinShadow, skinBase], startPoint: .top, endPoint: .bottom))
+
+            // Dark pleated skirt peeking under the oversized band tee
+            NyxPleatedSkirtShape(viewport: viewport)
+                .fill(skirtColor)
+            Path { p in
+                for x in [31.0, 41.0, 51.0, 61.0, 71.0] {
+                    p.move(to: c.pt(x, 152))
+                    p.addLine(to: c.pt(x + (x - 51.0) * 0.18, 174))
+                }
+            }
+            .stroke(Color.black.opacity(0.38), lineWidth: c.len(1.8))
+            NyxPleatedSkirtShape(viewport: viewport)
+                .stroke(inkColor, lineWidth: inkW)
+
+            // Charcoal oversized band tee
+            NyxBandShirtShape(viewport: viewport)
+                .fill(LinearGradient(colors: [teeTop, teeBottom], startPoint: .top, endPoint: .bottom))
+            NyxBandShirtShape(viewport: viewport)
+                .stroke(inkColor, lineWidth: inkW)
+
+            // Crew neckline
+            Path { p in
+                p.move(to: c.pt(40, 97))
+                p.addQuadCurve(to: c.pt(62, 97), control: c.pt(51, 105))
+            }
+            .stroke(Color(red: 0.34, green: 0.30, blue: 0.44), style: StrokeStyle(lineWidth: c.len(2.5), lineCap: .round))
+
+            // Retro crescent + soundwave band graphic
+            NyxCrescentMoonShape()
+                .fill(Color(red: 0.78, green: 0.66, blue: 1.0))
+                .frame(width: c.len(16), height: c.len(16))
+                .position(c.pt(51, 122))
+            Path { p in
+                p.move(to: c.pt(33, 137))
+                p.addLine(to: c.pt(38, 137))
+                p.addLine(to: c.pt(41, 131))
+                p.addLine(to: c.pt(45, 143))
+                p.addLine(to: c.pt(49, 129))
+                p.addLine(to: c.pt(53, 144))
+                p.addLine(to: c.pt(57, 133))
+                p.addLine(to: c.pt(61, 139))
+                p.addLine(to: c.pt(64, 137))
+                p.addLine(to: c.pt(69, 137))
+            }
+            .stroke(waveColor, style: StrokeStyle(lineWidth: c.len(2.0), lineCap: .round, lineJoin: .round))
+        }
+    }
+
+    private func fullBodyMoonPajamasLayer(_ c: NyxCoord, inkW: CGFloat) -> some View {
+        let pjTop = Color(red: 0.18, green: 0.16, blue: 0.36)
+        let pjBottom = Color(red: 0.12, green: 0.11, blue: 0.27)
+        let piping = Color(red: 0.74, green: 0.68, blue: 0.98)
+        return ZStack {
+            // Neck
+            Path(c.box(x: 43, y: 80, w: 16, h: 20))
+                .fill(LinearGradient(colors: [skinShadow, skinBase], startPoint: .top, endPoint: .bottom))
+
+            // Cozy pajama waistband peeking below top
+            Path(roundedRect: c.box(x: 24, y: 151, w: 54, h: 17), cornerRadius: c.len(6))
+                .fill(pjBottom)
+                .overlay(Path(roundedRect: c.box(x: 24, y: 151, w: 54, h: 17), cornerRadius: c.len(6)).stroke(inkColor, lineWidth: inkW))
+
+            // Button-up pajama top
+            NyxPajamaTopShape(viewport: viewport)
+                .fill(LinearGradient(colors: [pjTop, pjBottom], startPoint: .top, endPoint: .bottom))
+
+            // Scattered golden moons & tiny stars
+            ZStack {
+                NyxCrescentMoonShape()
+                    .fill(moonGold.opacity(0.85))
+                    .frame(width: c.len(7.5), height: c.len(7.5))
+                    .position(c.pt(36, 122))
+                NyxCrescentMoonShape()
+                    .fill(moonGold.opacity(0.82))
+                    .frame(width: c.len(6.5), height: c.len(6.5))
+                    .position(c.pt(66, 134))
+                NyxCrescentMoonShape()
+                    .fill(moonGold.opacity(0.80))
+                    .frame(width: c.len(6.5), height: c.len(6.5))
+                    .position(c.pt(38, 146))
+                ForEach(Array([(64.0, 118.0), (42.0, 135.0), (62.0, 149.0), (31.0, 134.0)].enumerated()), id: \.offset) { _, star in
+                    Circle()
+                        .fill(moonGold.opacity(0.9))
+                        .frame(width: c.len(2.4), height: c.len(2.4))
+                        .position(c.pt(star.0, star.1))
+                }
+            }
+            .clipShape(NyxPajamaTopShape(viewport: viewport))
+
+            NyxPajamaTopShape(viewport: viewport)
+                .stroke(inkColor, lineWidth: inkW)
+
+            // Center button placket & lavender piping
+            Path { p in
+                p.move(to: c.pt(42, 96))
+                p.addLine(to: c.pt(51, 106))
+                p.addLine(to: c.pt(60, 96))
+                p.move(to: c.pt(51, 106))
+                p.addLine(to: c.pt(51, 158))
+            }
+            .stroke(piping, style: StrokeStyle(lineWidth: c.len(1.8), lineCap: .round))
+
+            ForEach([115.0, 127.0, 139.0, 151.0], id: \.self) { by in
+                Circle()
+                    .fill(moonGold)
+                    .frame(width: c.len(2.8), height: c.len(2.8))
+                    .position(c.pt(51, by))
             }
         }
     }
@@ -439,8 +742,26 @@ public struct NyxView: View {
     }
 
     private func cozySleeve(_ c: NyxCoord, x: CGFloat, y: CGFloat, angle: Double, inkW: CGFloat) -> some View {
-        let w = c.len(17.5)
-        let h = c.len(43)
+        let w = c.len(outfit == .blackDress ? 13.5 : 17.5)
+        let h = c.len(outfit == .blackDress ? 41 : 43)
+        let sleeveTop: Color = switch outfit {
+        case .hoodie: hoodieColor.hoodColor
+        case .blackDress: Color(red: 0.145, green: 0.114, blue: 0.212)
+        case .bandShirt: sockDark
+        case .moonPajamas: Color(red: 0.18, green: 0.16, blue: 0.36)
+        }
+        let sleeveBottom: Color = switch outfit {
+        case .hoodie: hoodieColor.bodyColor
+        case .blackDress: Color(red: 0.067, green: 0.047, blue: 0.106)
+        case .bandShirt: sockDark
+        case .moonPajamas: Color(red: 0.12, green: 0.11, blue: 0.27)
+        }
+        let cuffTint: Color = switch outfit {
+        case .hoodie: hoodieColor.trimColor.opacity(0.32)
+        case .blackDress: Color(red: 0.78, green: 0.71, blue: 0.96).opacity(0.75)
+        case .bandShirt: sockStripe.opacity(0.85)
+        case .moonPajamas: Color(red: 0.74, green: 0.68, blue: 0.98).opacity(0.65)
+        }
         return ZStack(alignment: .bottom) {
             // Soft warm porcelain hand peeking out
             Circle()
@@ -453,17 +774,41 @@ public struct NyxView: View {
             Capsule()
                 .fill(
                     LinearGradient(
-                        colors: [hoodieColor.hoodColor, hoodieColor.bodyColor],
+                        colors: [sleeveTop, sleeveBottom],
                         startPoint: .top,
                         endPoint: .bottom
                     )
                 )
                 .frame(width: w, height: h)
+                .overlay(
+                    ZStack {
+                        if outfit == .bandShirt {
+                            VStack(spacing: c.len(5.5)) {
+                                ForEach(0..<3, id: \.self) { _ in
+                                    Rectangle()
+                                        .fill(sockStripe.opacity(0.92))
+                                        .frame(height: c.len(3.6))
+                                }
+                            }
+                            .offset(y: c.len(6))
+                        }
+                    }
+                    .clipShape(Capsule())
+                )
                 .overlay(Capsule().stroke(inkColor, lineWidth: inkW))
 
-            // Ribbed violet wrist cuff
+            // Short rolled band tee sleeve cap on upper arm
+            if outfit == .bandShirt {
+                Capsule()
+                    .fill(Color(red: 0.18, green: 0.17, blue: 0.22))
+                    .frame(width: w * 1.08, height: h * 0.44)
+                    .overlay(Capsule().stroke(inkColor, lineWidth: inkW * 0.85))
+                    .offset(y: -h * 0.56)
+            }
+
+            // Ribbed / lace wrist cuff
             RoundedRectangle(cornerRadius: c.len(4), style: .continuous)
-                .fill(hoodieColor.trimColor.opacity(0.32))
+                .fill(cuffTint)
                 .frame(width: w * 0.82, height: c.len(5.5))
                 .overlay(
                     RoundedRectangle(cornerRadius: c.len(4), style: .continuous)

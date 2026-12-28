@@ -65,6 +65,40 @@ public enum NyxAccessory: String, Codable, Hashable, Sendable, CaseIterable, Ide
     }
 }
 
+public enum NyxOutfit: String, Codable, Hashable, Sendable, CaseIterable, Identifiable {
+    case hoodie
+    case blackDress
+    case bandShirt
+    case moonPajamas
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .hoodie: "Oversized Hoodie"
+        case .blackDress: "Black Dress & Boots"
+        case .bandShirt: "Band Shirt & Headphones"
+        case .moonPajamas: "Moon Pajamas"
+        }
+    }
+
+    public var subtitle: String {
+        switch self {
+        case .hoodie: "Black hoodie with moon (4 colors)"
+        case .blackDress: "Gothic dress, dark tights & tall boots"
+        case .bandShirt: "Oversized graphic tee, skirt & headphones"
+        case .moonPajamas: "Cozy starry moon PJs & plush slippers"
+        }
+    }
+
+    public var defaultAccessory: NyxAccessory {
+        switch self {
+        case .bandShirt: .headphones
+        case .hoodie, .blackDress, .moonPajamas: .none
+        }
+    }
+}
+
 public enum NyxHoodieColor: String, Codable, Hashable, Sendable, CaseIterable, Identifiable {
     case gothicBlack
     case plum

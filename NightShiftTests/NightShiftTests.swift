@@ -225,4 +225,70 @@ final class NightShiftTests: XCTestCase {
         let decoded = try JSONDecoder().decode(NightShiftAttributes.self, from: raw)
         XCTAssertEqual(decoded.label, "Night Shift")
     }
+
+    func testMoonPhaseCalculatorKnownDates() {
+        let epoch = Date(timeIntervalSince1970: MoonPhaseCalculator.referenceNewMoonUnix)
+        let synodic = MoonPhaseCalculator.synodicMonthSeconds
+
+        let newMoon = MoonPhaseCalculator.phase(for: epoch)
+        XCTAssertEqual(newMoon.phaseName, "New Moon")
+        XCTAssertLessThan(newMoon.illumination, 0.02)
+
+        let firstQuarter = MoonPhaseCalculator.phase(for: epoch.addingTimeInterval(synodic * 0.25))
+        XCTAssertEqual(firstQuarter.phaseName, "First Quarter")
+        XCTAssertEqual(firstQuarter.illumination, 0.5, accuracy: 0.02)
+
+        let fullMoon = MoonPhaseCalculator.phase(for: epoch.addingTimeInterval(synodic * 0.5))
+        XCTAssertEqual(fullMoon.phaseName, "Full Moon")
+        XCTAssertGreaterThan(fullMoon.illumination, 0.98)
+
+        let lastQuarter = MoonPhaseCalculator.phase(for: epoch.addingTimeInterval(synodic * 0.75))
+        XCTAssertEqual(lastQuarter.phaseName, "Last Quarter")
+        XCTAssertEqual(lastQuarter.illumination, 0.5, accuracy: 0.02)
+    }
+
+    func testAllOutfitsCountAndDefaults() {
+        XCTAssertEqual(NyxOutfit.allCases.count, 4)
+        XCTAssertEqual(NyxOutfit.hoodie.defaultAccessory, .none)
+        XCTAssertEqual(NyxOutfit.blackDress.defaultAccessory, .none)
+        XCTAssertEqual(NyxOutfit.bandShirt.defaultAccessory, .headphones)
+        XCTAssertEqual(NyxOutfit.moonPajamas.defaultAccessory, .none)
+    }
+
+    @MainActor
+    func testPokeFiveFastGrumpyAndStrokeBlush() {
+        let controller = RoomBehaviorController()
+        let t0 = Date(timeIntervalSince1970: 1_800_400_000)
+
+        controller.poke(reduceMotion: true, now: t0)
+        XCTAssertNotEqual(controller.expression, .grumpy)
+        XCTAssertEqual(controller.pokeCount, 1)
+
+        controller.poke(reduceMotion: true, now: t0.addingTimeInterval(0.4))
+        controller.poke(reduceMotion: true, now: t0.addingTimeInterval(0.8))
+        controller.poke(reduceMotion: true, now: t0.addingTimeInterval(1.2))
+        XCTAssertNotEqual(controller.expression, .grumpy)
+
+        controller.poke(reduceMotion: true, now: t0.addingTimeInterval(1.6))
+        XCTAssertEqual(controller.expression, .grumpy)
+        XCTAssertEqual(controller.pokeCount, 5)
+
+        controller.stroke(reduceMotion: true, now: t0.addingTimeInterval(2.0))
+        XCTAssertEqual(controller.expression, .blushing)
+        XCTAssertEqual(controller.pokeCount, 0)
+    }
+
+    func testSnapshotUpgradeDecodesWithoutOutfitField() throws {
+        let legacyJSON = """
+        {"isCharging":true,"batteryPercent":84,"hoodieColor":"plum","currentLine":"Cozy","currentState":"charging","lastUpdatedAt":0,"lastUpdateSource":"App"}
+        """
+        let decoded = try JSONDecoder().decode(
+            NightShiftIslandSnapshot.self,
+            from: Data(legacyJSON.utf8)
+        )
+        XCTAssertTrue(decoded.isCharging)
+        XCTAssertEqual(decoded.batteryPercent, 84)
+        XCTAssertEqual(decoded.hoodieColor, .plum)
+        XCTAssertEqual(decoded.outfit, .hoodie)
+    }
 }

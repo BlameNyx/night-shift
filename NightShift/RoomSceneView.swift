@@ -2,10 +2,17 @@ import SwiftUI
 
 struct RoomSceneView: View {
     @Bindable var controller: RoomBehaviorController
+    let outfit: NyxOutfit
     let hoodieColor: NyxHoodieColor
+    let moonPhase: MoonPhaseInfo
+    let showRoomHints: Bool
+    let onSelectHotspot: (RoomHotspot) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var breathe = false
+    @State private var musicSway = false
+    @State private var sleepFloat = false
+    @State private var strokeDistance: CGFloat = 0
 
     private let imageAspect: CGFloat = 756.0 / 1344.0 // 9:16 RoomBackground
 
@@ -15,9 +22,10 @@ struct RoomSceneView: View {
             let h = geo.size.height
             let imgRect = aspectFillRect(container: CGSize(width: w, height: h), mediaAspect: imageAspect)
             let baseHeight = imgRect.height * 0.245
+            let overlayScale = imgRect.width / 393.0
 
             ZStack(alignment: .topLeading) {
-                // High-craft illustrated twilight room background (zero overlaps, empty floor)
+                // 1. High-craft illustrated twilight room background
                 Image("RoomBackground")
                     .resizable()
                     .scaledToFill()
@@ -25,7 +33,52 @@ struct RoomSceneView: View {
                     .clipped()
                     .accessibilityHidden(true)
 
-                // Deterministic frame-driven layer: fixed layout size + GPU-only depth scale + instant flip
+                // 2. Real astronomical moon phase calibrated over the upper-right window pane
+                RealMoonPhaseView(phase: moonPhase, diameter: imgRect.width * 0.088)
+                    .position(
+                        x: imgRect.minX + 0.340 * imgRect.width,
+                        y: imgRect.minY + 0.228 * imgRect.height
+                    )
+                    .allowsHitTesting(false)
+
+                // 3. Calm candle & desk lamp warmth
+                RoomAmbientWarmthOverlay(imgRect: imgRect, reduceMotion: reduceMotion)
+
+                // 4. Interactive room props (wall outfit hanger & desk phone)
+                WallOutfitHangerView(scale: overlayScale)
+                    .position(
+                        x: imgRect.minX + RoomHotspot.outfits.centerUV.x * imgRect.width,
+                        y: imgRect.minY + RoomHotspot.outfits.centerUV.y * imgRect.height
+                    )
+                    .allowsHitTesting(false)
+
+                DeskPhoneView(scale: overlayScale)
+                    .position(
+                        x: imgRect.minX + RoomHotspot.phone.centerUV.x * imgRect.width,
+                        y: imgRect.minY + RoomHotspot.phone.centerUV.y * imgRect.height
+                    )
+                    .allowsHitTesting(false)
+
+                // 5. Floor tap layer (outside hotspots & Nyx) to walk smoothly
+                Color.clear
+                    .frame(width: w, height: h)
+                    .contentShape(Rectangle())
+                    .gesture(
+                        SpatialTapGesture()
+                            .onEnded { value in
+                                let u = (value.location.x - imgRect.minX) / max(imgRect.width, 1)
+                                let v = (value.location.y - imgRect.minY) / max(imgRect.height, 1)
+                                guard v >= 0.57 else { return }
+                                controller.walkToUserTap(CGPoint(x: u, y: v), reduceMotion: reduceMotion)
+                            }
+                    )
+
+                // 6. Tappable room object hotspots (no tab bar — open everything from the room)
+                ForEach(RoomHotspot.allCases) { hotspot in
+                    hotspotButton(hotspot, imgRect: imgRect)
+                }
+
+                // 7. Full-body ink-outlined cel-shaded Nyx with smooth movement + reactions
                 TimelineView(.animation(paused: !controller.isWalking || reduceMotion)) { timeline in
                     let sample = controller.resolvedMovement(at: timeline.date)
                     let pos = sample.position
@@ -33,67 +86,182 @@ struct RoomSceneView: View {
                     let nyxScreenX = imgRect.minX + pos.x * imgRect.width
                     let nyxScreenY = imgRect.minY + pos.y * imgRect.height
                     let idleBob: CGFloat = (breathe && !controller.isWalking && controller.pose != .walking) ? -1.6 : 1.6
+                    let swayDegrees: CGFloat = (!reduceMotion && controller.accessory == .headphones && !controller.isWalking && controller.pose != .sleeping)
+                        ? (musicSway ? 2.2 : -2.2)
+                        : 0
+                    let hitWidth = baseHeight * 0.62 * depthScale
+                    let hitHeight = baseHeight * 1.02 * depthScale
+                    let nyxCenterY = nyxScreenY - baseHeight * 0.44
 
-                    NyxView(
-                        expression: controller.expression,
-                        accessory: controller.accessory,
-                        hoodieColor: hoodieColor,
-                        detailLevel: .fullBody,
-                        pose: controller.pose,
-                        walkPhase: sample.walkPhase,
-                        isBlinking: controller.isBlinking
-                    )
-                    .frame(height: baseHeight)
-                    .scaleEffect(x: controller.facingLeft ? -1 : 1, y: 1, anchor: .center)
-                    .transaction { txn in
-                        txn.animation = nil
+                    ZStack {
+                        NyxView(
+                            expression: controller.expression,
+                            accessory: controller.accessory,
+                            outfit: outfit,
+                            hoodieColor: hoodieColor,
+                            detailLevel: .fullBody,
+                            pose: controller.pose,
+                            walkPhase: sample.walkPhase,
+                            isBlinking: controller.isBlinking,
+                            moodSway: swayDegrees
+                        )
+                        .frame(height: baseHeight)
+                        .scaleEffect(x: controller.facingLeft ? -1 : 1, y: 1, anchor: .center)
+                        .transaction { txn in
+                            txn.animation = nil
+                        }
+                        .scaleEffect(depthScale, anchor: .bottom)
+                        .offset(y: idleBob + controller.jumpOffset)
+                        .position(x: nyxScreenX, y: nyxCenterY)
+                        .shadow(color: Color.black.opacity(0.28), radius: 10, y: 7)
+                        .allowsHitTesting(false)
+
+                        // Blush sparkles when stroked
+                        if controller.showBlushSparkles {
+                            blushSparklesLayer(x: nyxScreenX, y: nyxCenterY - baseHeight * 0.34 * depthScale, scale: overlayScale)
+                        }
+
+                        // Soft sleeping z motes when asleep
+                        if controller.pose == .sleeping || controller.expression == .asleep {
+                            sleepingZLayer(x: nyxScreenX + 24 * overlayScale, y: nyxCenterY - baseHeight * 0.36 * depthScale, scale: overlayScale)
+                        }
+
+                        // 8. Dedicated poke / stroke hit target tracking Nyx smoothly
+                        Color.clear
+                            .frame(width: hitWidth, height: hitHeight)
+                            .contentShape(Rectangle())
+                            .position(x: nyxScreenX, y: nyxCenterY)
+                            .onTapGesture {
+                                controller.poke(reduceMotion: reduceMotion)
+                            }
+                            .gesture(
+                                DragGesture(minimumDistance: 14)
+                                    .onChanged { value in
+                                        let dist = hypot(value.translation.width, value.translation.height)
+                                        if dist - strokeDistance >= 24 {
+                                            strokeDistance = dist
+                                            controller.stroke(reduceMotion: reduceMotion)
+                                        }
+                                    }
+                                    .onEnded { _ in
+                                        strokeDistance = 0
+                                    }
+                            )
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("Nyx. \(controller.activityCaption). Wearing \(outfit.displayName.lowercased()).")
+                            .accessibilityHint("Tap to poke her, or stroke gently to make her blush.")
+                            .accessibilityAction(named: "Poke Nyx") {
+                                controller.poke(reduceMotion: reduceMotion)
+                            }
+                            .accessibilityAction(named: "Stroke Nyx") {
+                                controller.stroke(reduceMotion: reduceMotion)
+                            }
                     }
-                    .scaleEffect(depthScale, anchor: .bottom)
-                    .offset(y: idleBob)
-                    .position(
-                        x: nyxScreenX,
-                        y: nyxScreenY - baseHeight * 0.44
-                    )
-                    .shadow(color: Color.black.opacity(0.28), radius: 10, y: 7)
-                    .allowsHitTesting(false)
                 }
             }
-            .contentShape(Rectangle())
-            .gesture(
-                SpatialTapGesture()
-                    .onEnded { value in
-                        let u = (value.location.x - imgRect.minX) / max(imgRect.width, 1)
-                        let v = (value.location.y - imgRect.minY) / max(imgRect.height, 1)
-                        guard v >= 0.57 else { return }
-                        controller.walkToUserTap(CGPoint(x: u, y: v), reduceMotion: reduceMotion)
-                    }
-            )
             .frame(width: w, height: h)
             .clipped()
         }
         .onAppear {
             controller.start(reduceMotion: reduceMotion)
-            if !reduceMotion {
-                withAnimation(.easeInOut(duration: 3.8).repeatForever(autoreverses: true)) {
-                    breathe = true
-                }
-            }
+            startAmbientAnimations(reduceMotion: reduceMotion)
         }
         .onDisappear {
             controller.stop()
         }
         .onChange(of: reduceMotion) { _, reduced in
             controller.updateReduceMotion(reduced)
-            if reduced {
-                breathe = false
-            } else {
-                withAnimation(.easeInOut(duration: 3.8).repeatForever(autoreverses: true)) {
-                    breathe = true
-                }
+            startAmbientAnimations(reduceMotion: reduced)
+        }
+    }
+
+    private func startAmbientAnimations(reduceMotion: Bool) {
+        if reduceMotion {
+            breathe = false
+            musicSway = false
+            sleepFloat = false
+            return
+        }
+        withAnimation(.easeInOut(duration: 3.8).repeatForever(autoreverses: true)) {
+            breathe = true
+        }
+        withAnimation(.easeInOut(duration: 1.9).repeatForever(autoreverses: true)) {
+            musicSway = true
+        }
+        withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: true)) {
+            sleepFloat = true
+        }
+    }
+
+    private func hotspotButton(_ hotspot: RoomHotspot, imgRect: CGRect) -> some View {
+        let cx = imgRect.minX + hotspot.centerUV.x * imgRect.width
+        let cy = imgRect.minY + hotspot.centerUV.y * imgRect.height
+        let bw = hotspot.sizeUV.width * imgRect.width
+        let bh = hotspot.sizeUV.height * imgRect.height
+
+        return ZStack {
+            Button {
+                onSelectHotspot(hotspot)
+            } label: {
+                Color.clear
+                    .frame(width: bw, height: bh)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(hotspot.accessibilityLabel(moonPhaseName: moonPhase.phaseName))
+            .accessibilityHint(hotspot.accessibilityHint)
+
+            if showRoomHints {
+                Text(hotspot.hintLabel)
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(Color(red: 0.09, green: 0.07, blue: 0.145))
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(Color(red: 1.00, green: 0.89, blue: 0.49).opacity(0.92))
+                    .clipShape(Capsule())
+                    .shadow(color: .black.opacity(0.32), radius: 5, y: 2)
+                    .offset(y: hotspot.hintOffsetY)
+                    .allowsHitTesting(false)
+                    .transition(.opacity.combined(with: .scale(scale: 0.92)))
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Nyx's room. \(controller.activityCaption). Nyx is \(controller.pose.displayName.lowercased()) and \(controller.expression.displayName.lowercased()).")
+        .position(x: cx, y: cy)
+    }
+
+    private func blushSparklesLayer(x: CGFloat, y: CGFloat, scale: CGFloat) -> some View {
+        ZStack {
+            Image(systemName: "sparkle")
+                .font(.system(size: 13 * scale, weight: .bold))
+                .foregroundStyle(Color(red: 1.0, green: 0.72, blue: 0.80))
+                .offset(x: -26 * scale, y: -6 * scale)
+            Image(systemName: "heart.fill")
+                .font(.system(size: 9 * scale))
+                .foregroundStyle(Color(red: 0.99, green: 0.62, blue: 0.74).opacity(0.92))
+                .offset(x: 24 * scale, y: -14 * scale)
+            Image(systemName: "sparkle")
+                .font(.system(size: 10 * scale, weight: .semibold))
+                .foregroundStyle(Color(red: 1.0, green: 0.89, blue: 0.56))
+                .offset(x: 18 * scale, y: 6 * scale)
+        }
+        .position(x: x, y: y)
+        .allowsHitTesting(false)
+        .transition(.opacity)
+    }
+
+    private func sleepingZLayer(x: CGFloat, y: CGFloat, scale: CGFloat) -> some View {
+        let lift: CGFloat = sleepFloat ? -9 * scale : 0
+        return ZStack {
+            Text("z")
+                .font(.system(size: 11 * scale, weight: .bold, design: .rounded))
+                .foregroundStyle(Color(red: 0.80, green: 0.74, blue: 1.0).opacity(0.85))
+                .offset(x: 0, y: lift)
+            Text("z")
+                .font(.system(size: 14 * scale, weight: .bold, design: .rounded))
+                .foregroundStyle(Color(red: 0.80, green: 0.74, blue: 1.0).opacity(0.60))
+                .offset(x: 10 * scale, y: -12 * scale + lift * 1.2)
+        }
+        .position(x: x, y: y)
+        .allowsHitTesting(false)
     }
 
     private func aspectFillRect(container: CGSize, mediaAspect: CGFloat) -> CGRect {

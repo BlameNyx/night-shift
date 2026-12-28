@@ -24,6 +24,9 @@ final class RoomBehaviorController {
     private(set) var facingLeft = false
     private(set) var isBlinking = false
     private(set) var activityCaption = "Hanging out"
+    private(set) var jumpOffset: CGFloat = 0
+    private(set) var showBlushSparkles = false
+    private(set) var pokeCount = 0
 
     var pose: NyxPose = .standing
     var expression: NyxExpression = .sleepy
@@ -39,8 +42,24 @@ final class RoomBehaviorController {
     private var behaviorTask: Task<Void, Never>?
     private var walkCompletionTask: Task<Void, Never>?
     private var blinkTask: Task<Void, Never>?
+    private var reactionResetTask: Task<Void, Never>?
+    private var jumpResetTask: Task<Void, Never>?
+    private var recentPokeTimestamps: [Date] = []
+    private var lastStrokeAt: Date?
     private var manualPauseUntil: Date?
     private var isStarted = false
+
+    private let pokeCaptions = [
+        "Hey.",
+        "Watch the hoodie.",
+        "Easy there.",
+        "One more poke...",
+    ]
+    private let strokeCaptions = [
+        "Hmph… okay, fine.",
+        "Don't get used to it.",
+        "You're lucky I like you.",
+    ]
 
     var position: CGPoint {
         resolvedMovement(at: .now).position
@@ -155,12 +174,18 @@ final class RoomBehaviorController {
         behaviorTask?.cancel()
         walkCompletionTask?.cancel()
         blinkTask?.cancel()
+        reactionResetTask?.cancel()
+        jumpResetTask?.cancel()
         behaviorTask = nil
         walkCompletionTask = nil
         blinkTask = nil
+        reactionResetTask = nil
+        jumpResetTask = nil
         staticPosition = current
         isWalking = false
         isBlinking = false
+        jumpOffset = 0
+        showBlushSparkles = false
     }
 
     func updateReduceMotion(_ reduceMotion: Bool) {
@@ -208,6 +233,118 @@ final class RoomBehaviorController {
             arrivalFacingLeft: nil,
             reduceMotion: reduceMotion
         )
+    }
+
+    func walkToWindow(reduceMotion: Bool) {
+        guard let windowSpot = spots.first(where: { $0.id == "window-moon" }) else { return }
+        manualPauseUntil = Date().addingTimeInterval(18)
+        lastSpotID = windowSpot.id
+        performWalk(
+            to: windowSpot.point,
+            arrivalPose: windowSpot.pose,
+            arrivalExpression: windowSpot.expression,
+            arrivalAccessory: accessory,
+            arrivalCaption: windowSpot.caption,
+            arrivalFacingLeft: windowSpot.preferredFacingLeft,
+            reduceMotion: reduceMotion
+        )
+    }
+
+    /// Tapping Nyx makes her hop. Five quick pokes within 3 seconds make her grumpy for 5 seconds.
+    func poke(reduceMotion: Bool, now: Date = .now) {
+        if isWalking {
+            staticPosition = resolvedMovement(at: now).position
+            isWalking = false
+            walkCompletionTask?.cancel()
+            walkCompletionTask = nil
+        }
+        pose = .standing
+        manualPauseUntil = now.addingTimeInterval(14)
+
+        recentPokeTimestamps = recentPokeTimestamps.filter { now.timeIntervalSince($0) <= 3.0 }
+        recentPokeTimestamps.append(now)
+        pokeCount = recentPokeTimestamps.count
+
+        reactionResetTask?.cancel()
+        jumpResetTask?.cancel()
+
+        if !reduceMotion {
+            withAnimation(.spring(response: 0.16, dampingFraction: 0.58)) {
+                jumpOffset = -22
+            }
+            jumpResetTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(190))
+                guard !Task.isCancelled, let self else { return }
+                withAnimation(.spring(response: 0.24, dampingFraction: 0.72)) {
+                    self.jumpOffset = 0
+                }
+            }
+        } else {
+            jumpOffset = 0
+        }
+
+        if recentPokeTimestamps.count >= 5 {
+            recentPokeTimestamps.removeAll()
+            pokeCount = 5
+            expression = .grumpy
+            showBlushSparkles = false
+            activityCaption = "Okay, that's five. Hands off."
+
+            reactionResetTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(5.0))
+                guard !Task.isCancelled, let self else { return }
+                self.expression = .sleepy
+                self.pokeCount = 0
+                self.activityCaption = "Hanging out"
+            }
+        } else {
+            let idx = (recentPokeTimestamps.count - 1) % pokeCaptions.count
+            expression = expression == .asleep ? .worried : (recentPokeTimestamps.count >= 3 ? .focused : .sleepy)
+            showBlushSparkles = false
+            activityCaption = pokeCaptions[idx]
+
+            reactionResetTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(2.5))
+                guard !Task.isCancelled, let self else { return }
+                self.expression = .sleepy
+                self.pokeCount = 0
+                self.activityCaption = "Hanging out"
+            }
+        }
+    }
+
+    /// Dragging gently across Nyx makes her blush and immediately calms her if she was grumpy.
+    func stroke(reduceMotion: Bool, now: Date = .now) {
+        if let lastStrokeAt, now.timeIntervalSince(lastStrokeAt) < 0.45 {
+            return
+        }
+        lastStrokeAt = now
+
+        if isWalking {
+            staticPosition = resolvedMovement(at: now).position
+            isWalking = false
+            walkCompletionTask?.cancel()
+            walkCompletionTask = nil
+        }
+        if pose == .walking {
+            pose = .standing
+        }
+        manualPauseUntil = now.addingTimeInterval(14)
+        recentPokeTimestamps.removeAll()
+        pokeCount = 0
+
+        expression = .blushing
+        showBlushSparkles = !reduceMotion
+        activityCaption = strokeCaptions.randomElement() ?? "Hmph… okay, fine."
+
+        reactionResetTask?.cancel()
+        reactionResetTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(4.5))
+            guard !Task.isCancelled, let self else { return }
+            self.expression = .sleepy
+            self.showBlushSparkles = false
+            self.activityCaption = "Hanging out"
+        }
     }
 
     func applyManualSelection(

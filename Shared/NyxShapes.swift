@@ -186,6 +186,101 @@ public struct NyxKangarooPocketShape: Shape {
     }
 }
 
+/// Fitted gothic bodice flaring into a layered A-line skirt with subtle scalloped hem.
+public struct NyxGothicDressShape: Shape {
+    public let viewport: CGRect
+
+    public init(viewport: CGRect = NyxViewport.fullBody) {
+        self.viewport = viewport
+    }
+
+    public func path(in rect: CGRect) -> Path {
+        let c = NyxCoord(rect: rect, viewport: viewport)
+        var p = Path()
+        p.move(to: c.pt(31, 102))
+        p.addQuadCurve(to: c.pt(42, 96), control: c.pt(36, 97))
+        p.addQuadCurve(to: c.pt(60, 96), control: c.pt(51, 104))
+        p.addQuadCurve(to: c.pt(71, 102), control: c.pt(66, 97))
+        p.addCurve(to: c.pt(66, 134), control1: c.pt(72, 114), control2: c.pt(68, 126))
+        p.addCurve(to: c.pt(88, 171), control1: c.pt(74, 144), control2: c.pt(83, 158))
+        p.addQuadCurve(to: c.pt(72, 175), control: c.pt(80, 177))
+        p.addQuadCurve(to: c.pt(51, 176), control: c.pt(62, 179))
+        p.addQuadCurve(to: c.pt(30, 175), control: c.pt(40, 179))
+        p.addQuadCurve(to: c.pt(14, 171), control: c.pt(22, 177))
+        p.addCurve(to: c.pt(36, 134), control1: c.pt(19, 158), control2: c.pt(28, 144))
+        p.addCurve(to: c.pt(31, 102), control1: c.pt(34, 126), control2: c.pt(30, 114))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// Relaxed boxy oversized band tee (`y: 96...156`).
+public struct NyxBandShirtShape: Shape {
+    public let viewport: CGRect
+
+    public init(viewport: CGRect = NyxViewport.fullBody) {
+        self.viewport = viewport
+    }
+
+    public func path(in rect: CGRect) -> Path {
+        let c = NyxCoord(rect: rect, viewport: viewport)
+        var p = Path()
+        p.move(to: c.pt(20, 155))
+        p.addCurve(to: c.pt(23, 110), control1: c.pt(19, 138), control2: c.pt(20, 120))
+        p.addCurve(to: c.pt(42, 96), control1: c.pt(25, 101), control2: c.pt(33, 97))
+        p.addQuadCurve(to: c.pt(60, 96), control: c.pt(51, 104))
+        p.addCurve(to: c.pt(79, 110), control1: c.pt(69, 97), control2: c.pt(77, 101))
+        p.addCurve(to: c.pt(82, 155), control1: c.pt(82, 120), control2: c.pt(83, 138))
+        p.addQuadCurve(to: c.pt(20, 155), control: c.pt(51, 160))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// Dark pleated mini skirt under the band tee (`y: 150...175`).
+public struct NyxPleatedSkirtShape: Shape {
+    public let viewport: CGRect
+
+    public init(viewport: CGRect = NyxViewport.fullBody) {
+        self.viewport = viewport
+    }
+
+    public func path(in rect: CGRect) -> Path {
+        let c = NyxCoord(rect: rect, viewport: viewport)
+        var p = Path()
+        p.move(to: c.pt(25, 150))
+        p.addLine(to: c.pt(77, 150))
+        p.addLine(to: c.pt(85, 173))
+        p.addQuadCurve(to: c.pt(17, 173), control: c.pt(51, 179))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// Cozy buttoned pajama tunic with notch collar (`y: 96...158`).
+public struct NyxPajamaTopShape: Shape {
+    public let viewport: CGRect
+
+    public init(viewport: CGRect = NyxViewport.fullBody) {
+        self.viewport = viewport
+    }
+
+    public func path(in rect: CGRect) -> Path {
+        let c = NyxCoord(rect: rect, viewport: viewport)
+        var p = Path()
+        p.move(to: c.pt(22, 156))
+        p.addCurve(to: c.pt(24, 111), control1: c.pt(21, 139), control2: c.pt(22, 121))
+        p.addCurve(to: c.pt(42, 96), control1: c.pt(26, 102), control2: c.pt(33, 98))
+        p.addLine(to: c.pt(51, 106))
+        p.addLine(to: c.pt(60, 96))
+        p.addCurve(to: c.pt(78, 111), control1: c.pt(69, 98), control2: c.pt(76, 102))
+        p.addCurve(to: c.pt(80, 156), control1: c.pt(80, 121), control2: c.pt(81, 139))
+        p.addQuadCurve(to: c.pt(22, 156), control: c.pt(51, 162))
+        p.closeSubpath()
+        return p
+    }
+}
+
 public struct NyxHoodieCollarTrimShape: Shape {
     public let viewport: CGRect
 

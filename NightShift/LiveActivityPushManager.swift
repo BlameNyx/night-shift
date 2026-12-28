@@ -145,6 +145,14 @@ final class LiveActivityPushManager {
         }
     }
 
+    func setOutfit(_ outfit: NyxOutfit) {
+        Task { [weak self] in
+            guard let self else { return }
+            await self.coordinator.setOutfit(outfit)
+            self.refreshLocalSnapshot()
+        }
+    }
+
     func startOrUpdatePreview(state: NyxIslandState, hoodieColor: NyxHoodieColor) {
         let authInfo = ActivityAuthorizationInfo()
         areActivitiesEnabled = authInfo.areActivitiesEnabled

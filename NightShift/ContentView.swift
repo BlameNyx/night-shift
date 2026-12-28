@@ -2,21 +2,37 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var manager = LiveActivityPushManager()
+    @State private var selectedExpression: NyxExpression = .sleepy
+    @State private var selectedAccessory: NyxAccessory = .none
+    @State private var selectedHoodie: NyxHoodieColor = .gothicBlack
+    @State private var selectedIslandState: NyxIslandState = .idle
+    @State private var showIslandGallery = false
+
+    private let panelNavy = Color(red: 0.114, green: 0.094, blue: 0.239)   // #1d183d
+    private let goldPill = Color(red: 1.000, green: 0.890, blue: 0.490)    // #ffe37d
+    private let violetPill = Color(red: 0.294, green: 0.235, blue: 0.502)  // #4b3c80
+    private let chipIdle = Color.white.opacity(0.09)
+    private let darkInk = Color(red: 0.090, green: 0.071, blue: 0.145)
 
     var body: some View {
-        ZStack {
-            Color(red: 0.07, green: 0.05, blue: 0.09)
-                .ignoresSafeArea()
+        VStack(spacing: 0) {
+            // Full-bleed night room hero
+            RoomSceneView(
+                expression: selectedExpression,
+                accessory: selectedAccessory,
+                hoodieColor: selectedHoodie
+            )
+            .ignoresSafeArea(edges: .top)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    header
-                    statusCard
-                    activityCard
-                    tokensCard
-                    footerNote
-                }
-                .padding(20)
+            // Bottom look-review control panel (matching Her Room layout)
+            controlPanel
+        }
+        .background(panelNavy.ignoresSafeArea())
+        .sheet(isPresented: $showIslandGallery) {
+            IslandPreviewGalleryView(hoodieColor: selectedHoodie) { state in
+                applyIslandState(state)
+                manager.startOrUpdatePreview(state: state, hoodieColor: selectedHoodie)
             }
         }
         .task {
@@ -24,192 +40,162 @@ struct ContentView: View {
         }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Night Shift")
-                .font(.largeTitle.weight(.semibold))
-                .foregroundStyle(.white)
-                .accessibilityAddTraits(.isHeader)
-            Text("Step 1: Live Activity Push Test")
-                .font(.subheadline)
-                .foregroundStyle(.white.opacity(0.7))
-        }
-    }
-
-    private var statusCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Status")
-                .font(.headline)
-                .foregroundStyle(.white)
-                .accessibilityAddTraits(.isHeader)
-
-            statusRow("App Group", value: manager.isAppGroupConnected ? "Connected" : "Not provisioned", ok: manager.isAppGroupConnected)
-            statusRow("Live Activities", value: manager.areActivitiesEnabled ? "Enabled" : "Disabled", ok: manager.areActivitiesEnabled)
-            statusRow("Frequent Pushes", value: manager.frequentPushesEnabled ? "Enabled" : "Disabled", ok: manager.frequentPushesEnabled)
-            statusRow(
-                "Alert Notifications",
-                value: manager.notificationPermissionStatus,
-                ok: manager.notificationPermissionStatus == "Allowed"
-            )
-
-            if manager.notificationPermissionStatus != "Allowed" {
-                Button("Allow Alerts") {
-                    manager.requestAlertPermission()
-                }
-                .buttonStyle(.bordered)
-                .tint(Color(red: 0.65, green: 0.56, blue: 0.95))
-                .accessibilityLabel("Allow alert notifications for Live Activity start pushes")
-            }
-        }
-        .cardStyle()
-    }
-
-    private var activityCard: some View {
+    private var controlPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Live Activity")
-                .font(.headline)
-                .foregroundStyle(.white)
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .firstTextBaseline) {
+                Text("Step 2 · Nyx Look Review")
+                    .font(.headline.weight(.bold))
+                    .foregroundStyle(.white)
+                    .accessibilityAddTraits(.isHeader)
 
-            if let word = manager.currentWord {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Current word")
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.6))
-                    Text(word)
-                        .font(.title2.weight(.bold))
-                        .foregroundStyle(.white)
+                Spacer()
+
+                if manager.activeActivityID != nil {
+                    Button("Clear Island") {
+                        manager.endAllActivities()
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(goldPill)
+                    .accessibilityLabel("End Dynamic Island preview")
                 }
-            } else {
-                Text("No active Live Activity")
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.65))
             }
 
+            // Expression chips
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(NyxExpression.allCases) { expr in
+                        let isSelected = selectedExpression == expr
+                        Button {
+                            selectedExpression = expr
+                            syncMatchingIslandState()
+                        } label: {
+                            Text(expr.displayName)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(isSelected ? darkInk : .white.opacity(0.88))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
+                                .background(isSelected ? goldPill : chipIdle)
+                                .clipShape(Capsule())
+                        }
+                        .accessibilityLabel("Expression: \(expr.displayName)")
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    }
+                }
+            }
+
+            // Accessory chips + hoodie color dots
+            HStack(spacing: 10) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(NyxAccessory.allCases) { acc in
+                            let isSelected = selectedAccessory == acc
+                            Button {
+                                selectedAccessory = acc
+                                syncMatchingIslandState()
+                            } label: {
+                                Text(acc.displayName)
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(isSelected ? .white : .white.opacity(0.75))
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(isSelected ? violetPill : chipIdle)
+                                    .clipShape(Capsule())
+                            }
+                            .accessibilityLabel("Accessory: \(acc.displayName)")
+                            .accessibilityAddTraits(isSelected ? .isSelected : [])
+                        }
+                    }
+                }
+
+                HStack(spacing: 6) {
+                    ForEach(NyxHoodieColor.allCases) { color in
+                        let isSelected = selectedHoodie == color
+                        Button {
+                            selectedHoodie = color
+                            if manager.activeActivityID != nil {
+                                manager.startOrUpdatePreview(
+                                    state: selectedIslandState,
+                                    hoodieColor: color
+                                )
+                            }
+                        } label: {
+                            Circle()
+                                .fill(color.hoodColor)
+                                .frame(width: 22, height: 22)
+                                .overlay(
+                                    Circle()
+                                        .stroke(isSelected ? goldPill : .white.opacity(0.28), lineWidth: isSelected ? 2.5 : 1)
+                                )
+                        }
+                        .accessibilityLabel("Hoodie color: \(color.displayName)")
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    }
+                }
+            }
+
+            // Primary action pills (matching Her Room screenshot)
             HStack(spacing: 12) {
-                Button("Start Live Activity") {
-                    manager.startLocalActivity(word: "ready")
+                Button {
+                    manager.startOrUpdatePreview(
+                        state: selectedIslandState,
+                        hoodieColor: selectedHoodie
+                    )
+                } label: {
+                    Text(manager.activeActivityID == nil ? "Show in Island" : "Update Island")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(darkInk)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(goldPill)
+                        .clipShape(Capsule())
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Color(red: 0.48, green: 0.36, blue: 0.90))
-                .accessibilityLabel("Start Live Activity")
+                .accessibilityLabel("Show current Nyx preview in Dynamic Island")
 
-                Button("End Live Activity") {
-                    manager.endAllActivities()
+                Button {
+                    showIslandGallery = true
+                } label: {
+                    Text("Island Gallery")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(violetPill)
+                        .clipShape(Capsule())
                 }
-                .buttonStyle(.bordered)
-                .tint(.red.opacity(0.85))
-                .disabled(manager.activeActivityID == nil)
-                .accessibilityLabel("End Live Activity")
+                .accessibilityLabel("Open Dynamic Island look preview gallery")
+            }
+
+            if !manager.lastStatusMessage.isEmpty {
+                Text(manager.lastStatusMessage)
+                    .font(.caption2)
+                    .foregroundStyle(.white.opacity(0.65))
+                    .lineLimit(1)
             }
         }
-        .cardStyle()
+        .padding(.horizontal, 20)
+        .padding(.top, 16)
+        .padding(.bottom, 12)
+        .background(panelNavy)
     }
 
-    private var tokensCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("APNs Tokens")
-                .font(.headline)
-                .foregroundStyle(.white)
-                .accessibilityAddTraits(.isHeader)
+    private func applyIslandState(_ state: NyxIslandState) {
+        selectedIslandState = state
+        selectedExpression = state.expression
+        selectedAccessory = state.accessory
+    }
 
-            tokenSection(
-                title: "Update Push Token (Test a)",
-                token: manager.updatePushToken,
-                missingMessage: "Start a Live Activity first",
-                buttonTitle: "Copy Update Token",
-                copyLabel: "Update token"
-            )
-
-            Divider()
-                .background(.white.opacity(0.15))
-
-            tokenSection(
-                title: "Push-to-Start Token (Tests b & c)",
-                token: manager.pushToStartToken,
-                missingMessage: "Waiting for iOS push-to-start token (real iPhone only)",
-                buttonTitle: "Copy Start Token",
-                copyLabel: "Push-to-Start token"
-            )
-
-            if let notice = manager.copiedNotice {
-                Text(notice)
-                    .font(.caption)
-                    .foregroundStyle(Color(red: 0.56, green: 0.93, blue: 0.66))
-            }
+    private func syncMatchingIslandState() {
+        if let match = NyxIslandState.allCases.first(where: {
+            $0.expression == selectedExpression && $0.accessory == selectedAccessory
+        }) {
+            selectedIslandState = match
+        } else if let exprMatch = NyxIslandState.allCases.first(where: {
+            $0.expression == selectedExpression
+        }) {
+            selectedIslandState = exprMatch
+        } else {
+            selectedIslandState = .idle
         }
-        .cardStyle()
-    }
-
-    private var footerNote: some View {
-        Text(manager.lastStatusMessage)
-            .font(.footnote.monospaced())
-            .foregroundStyle(.white.opacity(0.65))
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func statusRow(_ label: String, value: String, ok: Bool) -> some View {
-        HStack {
-            Text(label)
-                .font(.subheadline)
-                .foregroundStyle(.white.opacity(0.8))
-            Spacer()
-            Text(value)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(
-                    ok
-                        ? Color(red: 0.56, green: 0.93, blue: 0.66)
-                        : Color(red: 0.98, green: 0.78, blue: 0.48)
-                )
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private func tokenSection(
-        title: String,
-        token: String?,
-        missingMessage: String,
-        buttonTitle: String,
-        copyLabel: String
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.white.opacity(0.9))
-
-            if let token {
-                Text(truncatedToken(token))
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.white.opacity(0.75))
-                    .accessibilityLabel("\(copyLabel) available, \(token.count) hex characters")
-
-                Button(buttonTitle) {
-                    manager.copyToClipboard(token, label: copyLabel)
-                }
-                .buttonStyle(.bordered)
-                .tint(Color(red: 0.65, green: 0.56, blue: 0.95))
-                .accessibilityLabel(buttonTitle)
-            } else {
-                Text(missingMessage)
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.55))
-            }
-        }
-    }
-
-    private func truncatedToken(_ token: String) -> String {
-        guard token.count > 24 else { return token }
-        return "\(token.prefix(12))…\(token.suffix(12)) (\(token.count) chars)"
-    }
-}
-
-private extension View {
-    func cardStyle() -> some View {
-        self
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .background(Color.white.opacity(0.06))
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 

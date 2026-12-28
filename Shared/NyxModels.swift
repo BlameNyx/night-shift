@@ -1,0 +1,193 @@
+import Foundation
+import SwiftUI
+
+public enum NyxExpression: String, Codable, Hashable, Sendable, CaseIterable, Identifiable {
+    case sleepy
+    case vibing
+    case proud
+    case focused
+    case worried
+    case asleep
+    case grumpy
+    case blushing
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .sleepy: "Sleepy"
+        case .vibing: "Vibing"
+        case .proud: "Proud"
+        case .focused: "Focused"
+        case .worried: "Worried"
+        case .asleep: "Asleep"
+        case .grumpy: "Grumpy"
+        case .blushing: "Blushing"
+        }
+    }
+}
+
+public enum NyxAccessory: String, Codable, Hashable, Sendable, CaseIterable, Identifiable {
+    case none
+    case headphones
+    case hardHat
+    case clock
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .none: "None"
+        case .headphones: "Headphones"
+        case .hardHat: "Hard Hat"
+        case .clock: "Clock"
+        }
+    }
+}
+
+public enum NyxHoodieColor: String, Codable, Hashable, Sendable, CaseIterable, Identifiable {
+    case gothicBlack
+    case plum
+    case midnightBlue
+    case charcoal
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .gothicBlack: "Gothic Black"
+        case .plum: "Plum"
+        case .midnightBlue: "Midnight"
+        case .charcoal: "Charcoal"
+        }
+    }
+
+    public var bodyColor: Color {
+        switch self {
+        case .gothicBlack: Color(red: 0.122, green: 0.094, blue: 0.188) // #1f1830
+        case .plum: Color(red: 0.173, green: 0.094, blue: 0.212)        // #2c1836
+        case .midnightBlue: Color(red: 0.090, green: 0.118, blue: 0.220) // #171e38
+        case .charcoal: Color(red: 0.133, green: 0.125, blue: 0.149)    // #222026
+        }
+    }
+
+    public var hoodColor: Color {
+        switch self {
+        case .gothicBlack: Color(red: 0.169, green: 0.129, blue: 0.251) // #2b2140
+        case .plum: Color(red: 0.243, green: 0.133, blue: 0.302)        // #3e224d
+        case .midnightBlue: Color(red: 0.129, green: 0.169, blue: 0.310) // #212b4f
+        case .charcoal: Color(red: 0.196, green: 0.184, blue: 0.220)    // #322f38
+        }
+    }
+
+    public var trimColor: Color {
+        switch self {
+        case .gothicBlack: Color(red: 0.478, green: 0.361, blue: 1.000) // #7a5cff
+        case .plum: Color(red: 0.635, green: 0.420, blue: 1.000)        // #a26bff
+        case .midnightBlue: Color(red: 0.420, green: 0.545, blue: 1.000) // #6b8bff
+        case .charcoal: Color(red: 0.549, green: 0.478, blue: 0.902)    // #8c7ae6
+        }
+    }
+
+    public var accentColor: Color {
+        switch self {
+        case .gothicBlack: Color(red: 0.725, green: 0.659, blue: 1.000) // #b9a8ff
+        case .plum: Color(red: 0.835, green: 0.722, blue: 1.000)        // #d5b8ff
+        case .midnightBlue: Color(red: 0.710, green: 0.784, blue: 1.000) // #b5c8ff
+        case .charcoal: Color(red: 0.780, green: 0.749, blue: 1.000)    // #c7bfff
+        }
+    }
+}
+
+public enum NyxDetailLevel: Sendable {
+    case full
+    case medium
+    case compact
+}
+
+public enum NyxIslandState: String, Codable, Hashable, Sendable, CaseIterable, Identifiable {
+    case idle
+    case charging
+    case music
+    case timer
+    case printDone
+    case nasTrouble
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .idle: "Idle"
+        case .charging: "Charging"
+        case .music: "Music"
+        case .timer: "Timer"
+        case .printDone: "Print Done"
+        case .nasTrouble: "NAS Trouble"
+        }
+    }
+
+    public var expression: NyxExpression {
+        switch self {
+        case .idle: .sleepy
+        case .charging: .asleep
+        case .music: .vibing
+        case .timer: .focused
+        case .printDone: .proud
+        case .nasTrouble: .worried
+        }
+    }
+
+    public var accessory: NyxAccessory {
+        switch self {
+        case .music: .headphones
+        case .printDone: .hardHat
+        case .timer: .clock
+        case .idle, .charging, .nasTrouble: .none
+        }
+    }
+
+    /// Honest look-preview copy (never displays fake live readings as real).
+    public var previewTitle: String {
+        switch self {
+        case .idle: "Night Shift"
+        case .charging: "Charging preview"
+        case .music: "Music preview"
+        case .timer: "Timer preview"
+        case .printDone: "Print done preview"
+        case .nasTrouble: "NAS alert preview"
+        }
+    }
+
+    public var previewLine: String {
+        switch self {
+        case .idle: "Sleepy and content"
+        case .charging: "Asleep on the charger"
+        case .music: "Headphones look (not connected)"
+        case .timer: "Holding her clock"
+        case .printDone: "Hard hat look (no printer connected)"
+        case .nasTrouble: "Worried look (NAS not connected)"
+        }
+    }
+
+    public var previewTrailing: String {
+        switch self {
+        case .idle: "··"
+        case .charging: "--%"
+        case .music: "♪"
+        case .timer: "05:00"
+        case .printDone: "Done"
+        case .nasTrouble: "!"
+        }
+    }
+
+    public var previewButtonLabels: [String] {
+        switch self {
+        case .idle: ["Open room"]
+        case .charging: ["Let her sleep"]
+        case .music: ["Next song", "Lights", "Timer"]
+        case .timer: ["Stop", "+5 min"]
+        case .printDone: ["Show me", "Nice"]
+        case .nasTrouble: ["Restart it", "See why"]
+        }
+    }
+}

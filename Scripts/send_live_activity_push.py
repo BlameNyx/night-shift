@@ -14,6 +14,9 @@ import sys
 import tempfile
 import time
 
+VALID_STATES = ["idle", "charging", "music", "timer", "printDone", "nasTrouble"]
+VALID_HOODIES = ["gothicBlack", "plum", "midnightBlue", "charcoal"]
+
 
 def b64url(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
@@ -50,19 +53,34 @@ def make_jwt(key_path: str, key_id: str, team_id: str) -> str:
     return signing_input + "." + b64url(der_to_raw_rs(der_sig))
 
 
-def build_payload(mode: str, word: str, label: str = "Night Shift") -> dict:
+def build_payload(
+    mode: str,
+    state: str,
+    title: str,
+    line: str,
+    trailing: str,
+    hoodie: str,
+    label: str = "Night Shift",
+) -> dict:
     now = int(time.time())
+    content_state = {
+        "state": state,
+        "title": title,
+        "line": line,
+        "trailingText": trailing,
+        "hoodieColor": hoodie,
+    }
     aps: dict = {
         "timestamp": now,
         "event": mode,
-        "content-state": {"word": word},
+        "content-state": content_state,
     }
     if mode == "start":
         aps["attributes-type"] = "NightShiftAttributes"
         aps["attributes"] = {"label": label}
         aps["alert"] = {
-            "title": label,
-            "body": word,
+            "title": title,
+            "body": line,
         }
     elif mode == "end":
         aps["dismissal-date"] = now
@@ -74,7 +92,12 @@ def main() -> int:
         description="Send a Live Activity APNs push (start, update, or end)."
     )
     parser.add_argument("--mode", choices=["start", "update", "end"], required=True)
-    parser.add_argument("--word", required=True, help="Word to display in the Live Activity")
+    parser.add_argument("--state", choices=VALID_STATES, default="idle")
+    parser.add_argument("--title", default="Night Shift")
+    parser.add_argument("--line", help="Subtitle line for the Live Activity")
+    parser.add_argument("--word", help="Shorthand alias for --line")
+    parser.add_argument("--trailing", default="··", help="Short right-side text (time, %, etc.)")
+    parser.add_argument("--hoodie", choices=VALID_HOODIES, default="gothicBlack")
     parser.add_argument("--label", default="Night Shift", help="Static attribute label")
     parser.add_argument("--token", help="Hex APNs push token or push-to-start token")
     parser.add_argument("--key-path", help="Path to APNs .p8 private key (outside repo)")
@@ -93,8 +116,18 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    line_text = args.line or args.word or "Sleepy and content"
+
     payload_bytes = json.dumps(
-        build_payload(args.mode, args.word, args.label),
+        build_payload(
+            args.mode,
+            args.state,
+            args.title,
+            line_text,
+            args.trailing,
+            args.hoodie,
+            args.label,
+        ),
         separators=(",", ":"),
     ).encode("utf-8")
 
@@ -142,7 +175,6 @@ def main() -> int:
     jwt = make_jwt(key_path, args.key_id.strip(), args.team_id.strip())
     url = f"{host}/3/device/{token}"
 
-    # Pass bearer token via temporary curl config file so it does not appear in process args
     with tempfile.NamedTemporaryFile("w", prefix="apns_cfg_", delete=False) as cfg:
         os.chmod(cfg.name, 0o600)
         cfg.write(f'header = "authorization: bearer {jwt}"\n')

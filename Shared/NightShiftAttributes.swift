@@ -3,10 +3,24 @@ import Foundation
 
 public struct NightShiftAttributes: ActivityAttributes, Sendable {
     public struct ContentState: Codable, Hashable, Sendable {
-        public var word: String
+        public var state: NyxIslandState
+        public var title: String
+        public var line: String
+        public var trailingText: String
+        public var hoodieColor: NyxHoodieColor
 
-        public init(word: String) {
-            self.word = word
+        public init(
+            state: NyxIslandState = .idle,
+            title: String? = nil,
+            line: String? = nil,
+            trailingText: String? = nil,
+            hoodieColor: NyxHoodieColor = .gothicBlack
+        ) {
+            self.state = state
+            self.title = title ?? state.previewTitle
+            self.line = line ?? state.previewLine
+            self.trailingText = trailingText ?? state.previewTrailing
+            self.hoodieColor = hoodieColor
         }
     }
 

@@ -7,19 +7,49 @@ final class NightShiftTests: XCTestCase {
         XCTAssertEqual(NightShiftConstants.appGroupID, "group.dev.nyxnightshift.app")
     }
 
-    func testLiveActivityContentStateCodableMatchesAPNsJSON() throws {
-        let raw = Data("{\"word\":\"ping\"}".utf8)
-        let decoded = try JSONDecoder().decode(NightShiftAttributes.ContentState.self, from: raw)
-        XCTAssertEqual(decoded.word, "ping")
+    func testAllIslandStatesEncodeUnder4KB() throws {
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
 
-        let encoded = try JSONEncoder().encode(decoded)
-        XCTAssertLessThan(encoded.count, 4096)
-
-        let roundTrip = try JSONDecoder().decode(NightShiftAttributes.ContentState.self, from: encoded)
-        XCTAssertEqual(roundTrip, decoded)
+        for islandState in NyxIslandState.allCases {
+            for color in NyxHoodieColor.allCases {
+                let original = NightShiftAttributes.ContentState(
+                    state: islandState,
+                    hoodieColor: color
+                )
+                let data = try encoder.encode(original)
+                XCTAssertLessThan(
+                    data.count,
+                    4096,
+                    "ContentState exceeded 4 KB for \(islandState.rawValue)/\(color.rawValue)"
+                )
+                let decoded = try decoder.decode(NightShiftAttributes.ContentState.self, from: data)
+                XCTAssertEqual(decoded, original)
+            }
+        }
     }
 
-    func testLiveActivityAttributesCodableMatchesAPNsJSON() throws {
+    func testIslandStateExpressionAndAccessoryMappings() {
+        XCTAssertEqual(NyxIslandState.idle.expression, .sleepy)
+        XCTAssertEqual(NyxIslandState.idle.accessory, .none)
+
+        XCTAssertEqual(NyxIslandState.charging.expression, .asleep)
+        XCTAssertEqual(NyxIslandState.charging.accessory, .none)
+
+        XCTAssertEqual(NyxIslandState.music.expression, .vibing)
+        XCTAssertEqual(NyxIslandState.music.accessory, .headphones)
+
+        XCTAssertEqual(NyxIslandState.timer.expression, .focused)
+        XCTAssertEqual(NyxIslandState.timer.accessory, .clock)
+
+        XCTAssertEqual(NyxIslandState.printDone.expression, .proud)
+        XCTAssertEqual(NyxIslandState.printDone.accessory, .hardHat)
+
+        XCTAssertEqual(NyxIslandState.nasTrouble.expression, .worried)
+        XCTAssertEqual(NyxIslandState.nasTrouble.accessory, .none)
+    }
+
+    func testLiveActivityAttributesCodable() throws {
         let raw = Data("{\"label\":\"Night Shift\"}".utf8)
         let decoded = try JSONDecoder().decode(NightShiftAttributes.self, from: raw)
         XCTAssertEqual(decoded.label, "Night Shift")

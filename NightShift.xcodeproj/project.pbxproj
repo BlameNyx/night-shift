@@ -36,6 +36,12 @@
 		E0000000000000000000003C /* NightJournalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0000000000000000000000F /* NightJournalStore.swift */; };
 		E0000000000000000000003D /* ShelfSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0000000000000000000001E /* ShelfSheetView.swift */; };
 		E0000000000000000000003E /* DiaryAndThoughtsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0000000000000000000001F /* DiaryAndThoughtsSheetView.swift */; };
+		E00000000000000000000051 /* KeychainHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000041 /* KeychainHelper.swift */; };
+		E00000000000000000000052 /* NyxChatModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000042 /* NyxChatModels.swift */; };
+		E00000000000000000000053 /* AnthropicMessagesClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000043 /* AnthropicMessagesClient.swift */; };
+		E00000000000000000000054 /* NyxChatController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000044 /* NyxChatController.swift */; };
+		E00000000000000000000055 /* RoomChatOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000045 /* RoomChatOverlayView.swift */; };
+		E00000000000000000000056 /* ChatSettingsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000046 /* ChatSettingsSheetView.swift */; };
 		E00000000000000000000011 /* NightShiftConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000001 /* NightShiftConstants.swift */; };
 		E00000000000000000000012 /* NightShiftAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000002 /* NightShiftAttributes.swift */; };
 		E00000000000000000000013 /* NightShiftWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000021 /* NightShiftWidgetBundle.swift */; };
@@ -122,6 +128,12 @@
 		D0000000000000000000001D /* RoomFeatureSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomFeatureSheets.swift; sourceTree = "<group>"; };
 		D0000000000000000000001E /* ShelfSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShelfSheetView.swift; sourceTree = "<group>"; };
 		D0000000000000000000001F /* DiaryAndThoughtsSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiaryAndThoughtsSheetView.swift; sourceTree = "<group>"; };
+		D00000000000000000000041 /* KeychainHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainHelper.swift; sourceTree = "<group>"; };
+		D00000000000000000000042 /* NyxChatModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NyxChatModels.swift; sourceTree = "<group>"; };
+		D00000000000000000000043 /* AnthropicMessagesClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnthropicMessagesClient.swift; sourceTree = "<group>"; };
+		D00000000000000000000044 /* NyxChatController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NyxChatController.swift; sourceTree = "<group>"; };
+		D00000000000000000000045 /* RoomChatOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomChatOverlayView.swift; sourceTree = "<group>"; };
+		D00000000000000000000046 /* ChatSettingsSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatSettingsSheetView.swift; sourceTree = "<group>"; };
 		D00000000000000000000021 /* NightShiftWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightShiftWidgetBundle.swift; sourceTree = "<group>"; };
 		D00000000000000000000022 /* NightShiftLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightShiftLiveActivity.swift; sourceTree = "<group>"; };
 		D00000000000000000000023 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -212,6 +224,12 @@
 				D0000000000000000000001D /* RoomFeatureSheets.swift */,
 				D0000000000000000000001E /* ShelfSheetView.swift */,
 				D0000000000000000000001F /* DiaryAndThoughtsSheetView.swift */,
+				D00000000000000000000041 /* KeychainHelper.swift */,
+				D00000000000000000000042 /* NyxChatModels.swift */,
+				D00000000000000000000043 /* AnthropicMessagesClient.swift */,
+				D00000000000000000000044 /* NyxChatController.swift */,
+				D00000000000000000000045 /* RoomChatOverlayView.swift */,
+				D00000000000000000000046 /* ChatSettingsSheetView.swift */,
 				D00000000000000000000019 /* RoomBehaviorController.swift */,
 				D00000000000000000000013 /* Assets.xcassets */,
 				D00000000000000000000014 /* Info.plist */,
@@ -396,6 +414,12 @@
 				E00000000000000000000037 /* RoomFeatureSheets.swift in Sources */,
 				E0000000000000000000003D /* ShelfSheetView.swift in Sources */,
 				E0000000000000000000003E /* DiaryAndThoughtsSheetView.swift in Sources */,
+				E00000000000000000000051 /* KeychainHelper.swift in Sources */,
+				E00000000000000000000052 /* NyxChatModels.swift in Sources */,
+				E00000000000000000000053 /* AnthropicMessagesClient.swift in Sources */,
+				E00000000000000000000054 /* NyxChatController.swift in Sources */,
+				E00000000000000000000055 /* RoomChatOverlayView.swift in Sources */,
+				E00000000000000000000056 /* ChatSettingsSheetView.swift in Sources */,
 				E0000000000000000000000D /* RoomBehaviorController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @State private var manager = LiveActivityPushManager()
     @State private var roomController = RoomBehaviorController()
+    @State private var chatController = NyxChatController()
     @State private var selectedOutfit: NyxOutfit = .hoodie
     @State private var selectedHoodie: NyxHoodieColor = .gothicBlack
     @State private var moonPhase: MoonPhaseInfo = MoonPhaseCalculator.phase(for: .now)
@@ -16,6 +17,7 @@ struct ContentView: View {
     @State private var showShelfSheet = false
     @State private var showDiarySheet = false
     @State private var diaryInitialTab: JournalSheetTab = .diary
+    @State private var showChatSettings = false
     @State private var activePlaceholder: RoomPlaceholderFeature?
     @State private var showIslandSheet = false
     @State private var showIslandGallery = false
@@ -39,12 +41,19 @@ struct ContentView: View {
             )
             .ignoresSafeArea()
 
-            VStack {
-                topFloatingBar
-                Spacer()
+            if chatController.isChatOpen {
+                RoomChatOverlayView(controller: chatController) {
+                    showChatSettings = true
+                }
+                .transition(.opacity)
+            } else {
+                VStack {
+                    topFloatingBar
+                    Spacer()
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
         }
         .sheet(isPresented: $showOutfitsSheet) {
             OutfitsSheetView(
@@ -79,6 +88,11 @@ struct ContentView: View {
             }
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showChatSettings) {
+            ChatSettingsSheetView(controller: chatController)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
         }
         .sheet(item: $activePlaceholder) { feature in
             RoomPlaceholderSheetView(feature: feature)
@@ -262,7 +276,10 @@ struct ContentView: View {
             diaryInitialTab = .diary
             showDiarySheet = true
         case .phone:
-            activePlaceholder = .chat
+            roomController.clearSpeech(reduceMotion: reduceMotion)
+            withAnimation(.easeOut(duration: 0.2)) {
+                chatController.openChat()
+            }
         }
     }
 

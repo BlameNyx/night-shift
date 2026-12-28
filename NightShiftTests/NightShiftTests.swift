@@ -435,4 +435,115 @@ final class NightShiftTests: XCTestCase {
         comps.minute = minute
         return calendar.date(from: comps)!
     }
+
+    func testAnthropicRequestPayloadIncludesModelEffortAndCaching() throws {
+        let msgs = [
+            NyxChatMessage(role: .user, visibleText: "Hey Nyx"),
+            NyxChatMessage(role: .assistant, visibleText: "Still here.", rawAPIText: "Still here.\n[[MEMORY: Likes late nights]]"),
+        ]
+        let data = try AnthropicRequestBuilder.buildPayload(
+            model: NyxChatDefaults.defaultModelID,
+            systemPrompt: "Test system",
+            messages: msgs
+        )
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(json["model"] as? String, "claude-opus-5-6")
+        XCTAssertEqual(json["stream"] as? Bool, true)
+        let outputConfig = try XCTUnwrap(json["output_config"] as? [String: Any])
+        XCTAssertEqual(outputConfig["effort"] as? String, "low")
+        let topCache = try XCTUnwrap(json["cache_control"] as? [String: Any])
+        XCTAssertEqual(topCache["type"] as? String, "ephemeral")
+        let payloadMsgs = try XCTUnwrap(json["messages"] as? [[String: String]])
+        XCTAssertEqual(payloadMsgs.count, 2)
+        // Verbatim raw API text preserved for prompt caching
+        XCTAssertEqual(payloadMsgs[1]["content"], "Still here.\n[[MEMORY: Likes late nights]]")
+    }
+
+    func testAnthropicSSEParserHandlesStreamingTextUsageAndErrors() {
+        let startLine = #"data: {"type":"message_start","message":{"usage":{"input_tokens":120,"output_tokens":0,"cache_creation_input_tokens":800,"cache_read_input_tokens":400}}}"#
+        XCTAssertEqual(
+            AnthropicSSEParser.parseDataLine(startLine),
+            .messageStart(AnthropicTokenUsage(inputTokens: 120, outputTokens: 0, cacheWriteTokens: 800, cacheReadTokens: 400))
+        )
+
+        let deltaLine = #"data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"Quiet shift"}}"#
+        XCTAssertEqual(AnthropicSSEParser.parseDataLine(deltaLine), .textDelta("Quiet shift"))
+
+        let msgDelta = #"data: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":42}}"#
+        XCTAssertEqual(AnthropicSSEParser.parseDataLine(msgDelta), .messageDelta(outputTokens: 42, stopReason: "end_turn"))
+
+        let errLine = #"data: {"type":"error","error":{"type":"overloaded_error","message":"Busy"}}"#
+        XCTAssertEqual(AnthropicSSEParser.parseDataLine(errLine), .error(type: "overloaded_error", message: "Busy"))
+
+        XCTAssertEqual(AnthropicSSEParser.parseDataLine(#"data: {"type":"message_stop"}"#), .messageStop)
+        XCTAssertNil(AnthropicSSEParser.parseDataLine("event: ping"))
+    }
+
+    func testMemoryTagParserStripsMarkerAndExtractsSuggestion() {
+        let raw = "Good track.\n[[MEMORY: Prefers quiet synth late at night]]"
+        let parsed = NyxMemoryTagParser.parse(raw)
+        XCTAssertEqual(parsed.visibleText, "Good track.")
+        XCTAssertEqual(parsed.suggestedMemory, "Prefers quiet synth late at night")
+
+        XCTAssertEqual(NyxMemoryTagParser.streamingVisibleText("Good track.\n[[MEM"), "Good track.")
+        XCTAssertEqual(NyxMemoryTagParser.streamingVisibleText("Good track.\n[[MEMORY: Prefers"), "Good track.")
+        XCTAssertEqual(NyxMemoryTagParser.streamingVisibleText("Plain reply"), "Plain reply")
+    }
+
+    func testMonthlyChatCostCalculationAndRollover() {
+        let suiteName = "NightShiftTests.ChatUsage.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = NyxChatUsageStore(defaults: defaults)
+        let dec = makeDate(year: 2026, month: 12, day: 28, hour: 22, minute: 0)
+        let jan = makeDate(year: 2027, month: 1, day: 2, hour: 1, minute: 0)
+
+        let cost = NyxMonthlyUsage.estimateUSD(
+            inputTokens: 1_000_000,
+            outputTokens: 100_000,
+            cacheWriteTokens: 0,
+            cacheReadTokens: 1_000_000
+        )
+        XCTAssertEqual(cost, 6.20, accuracy: 0.001)
+
+        let updated = store.record(usage: AnthropicTokenUsage(inputTokens: 1000, outputTokens: 200, cacheWriteTokens: 500, cacheReadTokens: 2000), now: dec)
+        XCTAssertEqual(updated.requestCount, 1)
+        XCTAssertEqual(updated.monthKey, "2026-12")
+
+        let rolled = store.loadCurrentMonth(now: jan)
+        XCTAssertEqual(rolled.monthKey, "2027-01")
+        XCTAssertEqual(rolled.requestCount, 0)
+    }
+
+    func testChatSettingsDefaultsAndDiaryOptInOff() {
+        let suiteName = "NightShiftTests.ChatSettings.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let settings = NyxChatSettingsStore(defaults: defaults)
+        XCTAssertEqual(settings.modelID, "claude-opus-5-6")
+        XCTAssertFalse(settings.allowDiaryReading)
+
+        let page = DiaryPage(nightKey: "2026-12-28", createdAt: .now, updatedAt: .now, lines: ["SECRET_DIARY_LINE"])
+        let promptWithoutDiary = settings.buildSystemPrompt(diaryPages: [page])
+        XCTAssertFalse(promptWithoutDiary.contains("SECRET_DIARY_LINE"))
+
+        settings.allowDiaryReading = true
+        let promptWithDiary = settings.buildSystemPrompt(diaryPages: [page])
+        XCTAssertTrue(promptWithDiary.contains("SECRET_DIARY_LINE"))
+
+        settings.appendMemoryLine("Likes late-night coffee")
+        settings.appendMemoryLine("Likes late-night coffee")
+        XCTAssertEqual(settings.herNotes.components(separatedBy: "Likes late-night coffee").count - 1, 1)
+    }
+
+    func testChatErrorMessagesAreHonestAndNonEmpty() {
+        let errors: [NyxChatError] = [
+            .missingAPIKey, .unauthorized, .creditExhausted, .rateLimited, .offline, .serverBusy, .declined
+        ]
+        for err in errors {
+            XCTAssertFalse((err.errorDescription ?? "").isEmpty)
+        }
+    }
 }

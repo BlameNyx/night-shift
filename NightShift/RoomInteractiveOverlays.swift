@@ -65,7 +65,7 @@ enum RoomHotspot: String, Identifiable, CaseIterable {
         case .shelves: "Opens her shelf finds"
         case .outfits: "Choose Nyx's outfit and hoodie color"
         case .diary: "Opens nightly diary and 4 AM thoughts"
-        case .phone: "Opens chat preview"
+        case .phone: "Talk to Nyx"
         }
     }
 }

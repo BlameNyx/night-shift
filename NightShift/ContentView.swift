@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var manager = LiveActivityPushManager()
+    @State private var selectedPose: NyxPose = .standing
     @State private var selectedExpression: NyxExpression = .sleepy
     @State private var selectedAccessory: NyxAccessory = .none
     @State private var selectedHoodie: NyxHoodieColor = .gothicBlack
@@ -16,16 +17,17 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Full-bleed night room hero
+            // Walkable night room with full-body Nyx
             RoomSceneView(
                 expression: selectedExpression,
                 accessory: selectedAccessory,
-                hoodieColor: selectedHoodie
+                hoodieColor: selectedHoodie,
+                pose: $selectedPose
             )
             .ignoresSafeArea(edges: .top)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            // Bottom look-review control panel (matching Her Room layout)
+            // Compact bottom look-review panel
             controlPanel
         }
         .background(panelNavy.ignoresSafeArea())
@@ -41,10 +43,10 @@ struct ContentView: View {
     }
 
     private var controlPanel: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Step 2 · Nyx Look Review")
-                    .font(.headline.weight(.bold))
+                    .font(.subheadline.weight(.bold))
                     .foregroundStyle(.white)
                     .accessibilityAddTraits(.isHeader)
 
@@ -60,9 +62,36 @@ struct ContentView: View {
                 }
             }
 
+            // Pose chips (full-body activities)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 7) {
+                    ForEach(NyxPose.allCases) { pose in
+                        let isSelected = selectedPose == pose
+                        Button {
+                            selectedPose = pose
+                            if pose == .sleeping {
+                                selectedExpression = .asleep
+                            } else if pose == .reading {
+                                selectedExpression = .focused
+                            }
+                        } label: {
+                            Text(pose.displayName)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(isSelected ? darkInk : .white.opacity(0.88))
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 6)
+                                .background(isSelected ? Color(red: 0.725, green: 0.659, blue: 1.0) : chipIdle)
+                                .clipShape(Capsule())
+                        }
+                        .accessibilityLabel("Pose: \(pose.displayName)")
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    }
+                }
+            }
+
             // Expression chips
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: 7) {
                     ForEach(NyxExpression.allCases) { expr in
                         let isSelected = selectedExpression == expr
                         Button {
@@ -70,10 +99,10 @@ struct ContentView: View {
                             syncMatchingIslandState()
                         } label: {
                             Text(expr.displayName)
-                                .font(.caption.weight(.semibold))
+                                .font(.caption2.weight(.semibold))
                                 .foregroundStyle(isSelected ? darkInk : .white.opacity(0.88))
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 7)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 6)
                                 .background(isSelected ? goldPill : chipIdle)
                                 .clipShape(Capsule())
                         }
@@ -97,7 +126,7 @@ struct ContentView: View {
                                     .font(.caption2.weight(.semibold))
                                     .foregroundStyle(isSelected ? .white : .white.opacity(0.75))
                                     .padding(.horizontal, 10)
-                                    .padding(.vertical, 6)
+                                    .padding(.vertical, 5)
                                     .background(isSelected ? violetPill : chipIdle)
                                     .clipShape(Capsule())
                             }
@@ -121,7 +150,7 @@ struct ContentView: View {
                         } label: {
                             Circle()
                                 .fill(color.hoodColor)
-                                .frame(width: 22, height: 22)
+                                .frame(width: 21, height: 21)
                                 .overlay(
                                     Circle()
                                         .stroke(isSelected ? goldPill : .white.opacity(0.28), lineWidth: isSelected ? 2.5 : 1)
@@ -133,7 +162,7 @@ struct ContentView: View {
                 }
             }
 
-            // Primary action pills (matching Her Room screenshot)
+            // Primary action pills
             HStack(spacing: 12) {
                 Button {
                     manager.startOrUpdatePreview(
@@ -145,7 +174,7 @@ struct ContentView: View {
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(darkInk)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
+                        .padding(.vertical, 12)
                         .background(goldPill)
                         .clipShape(Capsule())
                 }
@@ -158,7 +187,7 @@ struct ContentView: View {
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
+                        .padding(.vertical, 12)
                         .background(violetPill)
                         .clipShape(Capsule())
                 }
@@ -172,9 +201,9 @@ struct ContentView: View {
                     .lineLimit(1)
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 16)
-        .padding(.bottom, 12)
+        .padding(.horizontal, 18)
+        .padding(.top, 12)
+        .padding(.bottom, 10)
         .background(panelNavy)
     }
 

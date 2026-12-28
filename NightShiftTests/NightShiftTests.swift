@@ -49,6 +49,13 @@ final class NightShiftTests: XCTestCase {
         XCTAssertEqual(NyxIslandState.nasTrouble.accessory, .none)
     }
 
+    func testAllPosesAndFullBodyViewportValid() {
+        XCTAssertEqual(NyxPose.allCases.count, 5)
+        let vp = NyxViewport.forDetail(.fullBody)
+        XCTAssertGreaterThan(vp.width, 0)
+        XCTAssertGreaterThan(vp.height, NyxViewport.full.height)
+    }
+
     func testLiveActivityAttributesCodable() throws {
         let raw = Data("{\"label\":\"Night Shift\"}".utf8)
         let decoded = try JSONDecoder().decode(NightShiftAttributes.self, from: raw)

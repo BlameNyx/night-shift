@@ -1,27 +1,34 @@
 import SwiftUI
 
 /// Modular SwiftUI character view rebuilt from `nyx.svg`.
-/// Parts (hair, hoodie, face, eyes, mouth, choker, moon clip, accessories) layer cleanly
-/// so faces and outfits mix freely across Her Room, Dynamic Island, and Lock Screen.
+/// Parts (hair, body/legs/boots, hoodie, sleeves, face, eyes, mouth, choker, moon clip, accessories)
+/// layer cleanly so faces, outfits, and poses mix freely across Her Room, Dynamic Island, and Lock Screen.
 public struct NyxView: View {
     public let expression: NyxExpression
     public let accessory: NyxAccessory
     public let hoodieColor: NyxHoodieColor
     public let detailLevel: NyxDetailLevel
+    public let pose: NyxPose
+    public let walkPhase: CGFloat
 
     public init(
         expression: NyxExpression = .sleepy,
         accessory: NyxAccessory = .none,
         hoodieColor: NyxHoodieColor = .gothicBlack,
-        detailLevel: NyxDetailLevel = .full
+        detailLevel: NyxDetailLevel = .full,
+        pose: NyxPose = .standing,
+        walkPhase: CGFloat = 0
     ) {
         self.expression = expression
         self.accessory = accessory
         self.hoodieColor = hoodieColor
         self.detailLevel = detailLevel
+        self.pose = pose
+        self.walkPhase = walkPhase
     }
 
     private var viewport: CGRect { NyxViewport.forDetail(detailLevel) }
+    private var isFullBody: Bool { detailLevel == .fullBody }
     private var showBody: Bool { detailLevel != .compact }
     private var showChoker: Bool { detailLevel != .compact }
     private var showFineDetails: Bool { detailLevel != .compact }
@@ -40,32 +47,51 @@ public struct NyxView: View {
     private let chokerDark = Color(red: 0.090, green: 0.063, blue: 0.122)     // #17101f
     private let chokerMoon = Color(red: 0.910, green: 0.894, blue: 0.961)     // #e8e4f5
     private let moonGold = Color(red: 1.000, green: 0.878, blue: 0.541)       // #ffe08a
+    private let tightsDark = Color(red: 0.102, green: 0.078, blue: 0.157)     // #1a1428
+    private let bootBlack = Color(red: 0.067, green: 0.047, blue: 0.098)      // #110c19
+    private let bootSole = Color(red: 0.188, green: 0.145, blue: 0.267)       // #302544
 
     public var body: some View {
         GeometryReader { geo in
             let rect = CGRect(origin: .zero, size: geo.size)
             let c = NyxCoord(rect: rect, viewport: viewport)
+            let bodyDrop: CGFloat = (isFullBody && (pose == .sitting || pose == .reading)) ? c.len(12) : 0
+            let sleepTilt: Double = (isFullBody && pose == .sleeping) ? -10 : 0
 
             ZStack {
-                backHairLayer
-                if showBody {
-                    hoodieLayer(c)
+                if isFullBody {
+                    groundShadowLayer(c)
                 }
-                sideHairLayer
-                faceLayer(c)
-                bangsLayer
-                eyesLayer(c)
-                if showFineDetails || expression == .blushing {
-                    blushLayer(c)
+
+                ZStack {
+                    backHairLayer
+                    if isFullBody {
+                        legsAndBootsLayer(c)
+                        fullBodyHoodieLayer(c)
+                    } else if showBody {
+                        hoodieLayer(c)
+                    }
+                    sideHairLayer
+                    faceLayer(c)
+                    bangsLayer
+                    eyesLayer(c)
+                    if showFineDetails || expression == .blushing {
+                        blushLayer(c)
+                    }
+                    mouthLayer(c)
+                    if showChoker {
+                        chokerLayer(c)
+                    }
+                    if accessory != .hardHat {
+                        hairClipLayer(c)
+                    }
+                    if isFullBody {
+                        sleevesAndPropLayer(c)
+                    }
+                    accessoryLayer(c)
                 }
-                mouthLayer(c)
-                if showChoker {
-                    chokerLayer(c)
-                }
-                if accessory != .hardHat {
-                    hairClipLayer(c)
-                }
-                accessoryLayer(c)
+                .offset(y: bodyDrop)
+                .rotationEffect(.degrees(sleepTilt), anchor: .bottom)
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
@@ -76,23 +102,126 @@ public struct NyxView: View {
     }
 
     private var accessibilityDescription: String {
-        if accessory == .none {
-            return "Nyx, \(expression.displayName.lowercased())"
+        var parts: [String] = ["Nyx", expression.displayName.lowercased()]
+        if isFullBody {
+            parts.append(pose.displayName.lowercased())
         }
-        return "Nyx, \(expression.displayName.lowercased()), wearing \(accessory.displayName.lowercased())"
+        if accessory != .none {
+            parts.append("wearing \(accessory.displayName.lowercased())")
+        }
+        return parts.joined(separator: ", ")
     }
 
-    // MARK: - Hair & Body
+    // MARK: - Ground Shadow & Full-Body Legs/Boots
+
+    private func groundShadowLayer(_ c: NyxCoord) -> some View {
+        let shadowWidth: CGFloat = (pose == .sitting || pose == .reading || pose == .sleeping) ? 84 : 68
+        let shadowY: CGFloat = (pose == .sitting || pose == .reading || pose == .sleeping) ? 202 : 217
+        return Path(ellipseIn: c.ellipse(cx: 51, cy: shadowY, rx: shadowWidth * 0.5, ry: 7.5))
+            .fill(Color.black.opacity(0.28))
+    }
+
+    private func legsAndBootsLayer(_ c: NyxCoord) -> some View {
+        let stride = pose == .walking ? walkPhase : 0
+
+        return Group {
+            switch pose {
+            case .sitting, .reading:
+                // Cozy tucked knees/boots peeking under the oversized hoodie hem
+                ZStack {
+                    Path(ellipseIn: c.ellipse(cx: 35, cy: 179, rx: 14, ry: 10))
+                        .fill(tightsDark)
+                    Path(ellipseIn: c.ellipse(cx: 67, cy: 179, rx: 14, ry: 10))
+                        .fill(tightsDark)
+                    // Little platform boots tucked forward
+                    Path(roundedRect: c.box(x: 22, y: 174, w: 22, h: 16), cornerRadius: c.len(7))
+                        .fill(bootBlack)
+                    Path(roundedRect: c.box(x: 22, y: 185, w: 22, h: 5), cornerRadius: c.len(2.5))
+                        .fill(bootSole)
+                    Path(roundedRect: c.box(x: 58, y: 174, w: 22, h: 16), cornerRadius: c.len(7))
+                        .fill(bootBlack)
+                    Path(roundedRect: c.box(x: 58, y: 185, w: 22, h: 5), cornerRadius: c.len(2.5))
+                        .fill(bootSole)
+                }
+
+            case .sleeping:
+                // Curled resting legs under hoodie hem
+                ZStack {
+                    Path(roundedRect: c.box(x: 34, y: 168, w: 46, h: 16), cornerRadius: c.len(8))
+                        .fill(tightsDark)
+                    Path(roundedRect: c.box(x: 68, y: 170, w: 18, h: 14), cornerRadius: c.len(6))
+                        .fill(bootBlack)
+                }
+
+            case .standing, .walking:
+                let leftLift: CGFloat = max(0, stride) * 6.0
+                let rightLift: CGFloat = max(0, -stride) * 6.0
+                let leftSwing: CGFloat = stride * 4.5
+                let rightSwing: CGFloat = -stride * 4.5
+
+                ZStack {
+                    singleLegAndBoot(c, centerX: 39 + leftSwing, topY: 164, lift: leftLift, footDir: -1)
+                    singleLegAndBoot(c, centerX: 63 + rightSwing, topY: 164, lift: rightLift, footDir: 1)
+                }
+            }
+        }
+    }
+
+    private func singleLegAndBoot(
+        _ c: NyxCoord,
+        centerX: CGFloat,
+        topY: CGFloat,
+        lift: CGFloat,
+        footDir: CGFloat
+    ) -> some View {
+        let bottomY = 203 - lift
+        return ZStack {
+            // Tights leg
+            Path(roundedRect: c.box(x: centerX - 6.5, y: topY, w: 13, h: max(20, bottomY - topY)), cornerRadius: c.len(5))
+                .fill(tightsDark)
+
+            // Gothic knee-high violet stripes
+            Path(c.box(x: centerX - 6.5, y: topY + 17, w: 13, h: 2.8))
+                .fill(hoodieColor.trimColor.opacity(0.85))
+            Path(c.box(x: centerX - 6.5, y: topY + 23, w: 13, h: 2.2))
+                .fill(hoodieColor.accentColor.opacity(0.65))
+
+            // Chunky platform boot
+            let bootX = centerX - (footDir < 0 ? 11.5 : 8.5)
+            Path(roundedRect: c.box(x: bootX, y: bottomY - 4, w: 20, h: 16), cornerRadius: c.len(6))
+                .fill(bootBlack)
+            Path(roundedRect: c.box(x: bootX, y: bottomY + 8, w: 20, h: 6), cornerRadius: c.len(2.5))
+                .fill(bootSole)
+            // Tiny silver buckle dot
+            Path(ellipseIn: c.ellipse(cx: centerX, cy: bottomY + 2, rx: 1.8, ry: 1.8))
+                .fill(chokerMoon.opacity(0.8))
+        }
+    }
+
+    // MARK: - Hair & Hoodie
 
     private var backHairLayer: some View {
-        NyxBackHairShape(viewport: viewport)
-            .fill(
-                LinearGradient(
-                    colors: [hairHighlight, hairBase, hairBase],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
+        Group {
+            if isFullBody {
+                NyxFullBackHairShape(viewport: viewport)
+                    .fill(
+                        LinearGradient(
+                            colors: [hairHighlight, hairBase, hairBase],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+            } else {
+                NyxBackHairShape(viewport: viewport)
+                    .fill(
+                        LinearGradient(
+                            colors: [hairHighlight, hairBase, hairBase],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+            }
+        }
     }
 
     private func hoodieLayer(_ c: NyxCoord) -> some View {
@@ -100,11 +229,9 @@ public struct NyxView: View {
             NyxHoodBackShape(viewport: viewport)
                 .fill(hoodieColor.hoodColor)
 
-            // Neck
             Path(c.box(x: 43, y: 80, w: 16, h: 20))
                 .fill(skinShadow)
 
-            // Hoodie torso with gentle depth gradient
             NyxHoodieBodyShape(viewport: viewport)
                 .fill(
                     LinearGradient(
@@ -114,14 +241,12 @@ public struct NyxView: View {
                     )
                 )
 
-            // Violet collar trim
             NyxHoodieCollarTrimShape(viewport: viewport)
                 .stroke(
                     hoodieColor.trimColor,
                     style: StrokeStyle(lineWidth: c.len(2.4), lineCap: .round)
                 )
 
-            // Full-room details: drawstrings + chest crescent moon
             if detailLevel == .full {
                 Path { p in
                     p.move(to: c.pt(43, 103))
@@ -140,6 +265,151 @@ public struct NyxView: View {
                     .position(c.pt(51, 134))
             }
         }
+    }
+
+    private func fullBodyHoodieLayer(_ c: NyxCoord) -> some View {
+        ZStack {
+            NyxHoodBackShape(viewport: viewport)
+                .fill(hoodieColor.hoodColor)
+
+            // Neck
+            Path(c.box(x: 43, y: 80, w: 16, h: 20))
+                .fill(skinShadow)
+
+            // Oversized hoodie tunic
+            NyxOversizedHoodieTunicShape(viewport: viewport)
+                .fill(
+                    LinearGradient(
+                        colors: [hoodieColor.hoodColor.opacity(0.94), hoodieColor.bodyColor],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+
+            // Subtle ribbed bottom hem band
+            Path { p in
+                p.move(to: c.pt(16, 165))
+                p.addQuadCurve(to: c.pt(86, 165), control: c.pt(51, 173))
+            }
+            .stroke(
+                hoodieColor.hoodColor.opacity(0.85),
+                style: StrokeStyle(lineWidth: c.len(4.5), lineCap: .round)
+            )
+
+            // Violet collar trim
+            NyxHoodieCollarTrimShape(viewport: viewport)
+                .stroke(
+                    hoodieColor.trimColor,
+                    style: StrokeStyle(lineWidth: c.len(2.4), lineCap: .round)
+                )
+
+            // Drawstrings
+            Path { p in
+                p.move(to: c.pt(43, 102))
+                p.addLine(to: c.pt(43, 118))
+                p.move(to: c.pt(59, 102))
+                p.addLine(to: c.pt(59, 115))
+            }
+            .stroke(
+                hoodieColor.accentColor,
+                style: StrokeStyle(lineWidth: c.len(2.2), lineCap: .round)
+            )
+
+            // Chest crescent moon
+            NyxCrescentMoonShape()
+                .fill(hoodieColor.accentColor)
+                .frame(width: c.len(18), height: c.len(18))
+                .position(c.pt(51, 130))
+
+            // Kangaroo pocket
+            NyxKangarooPocketShape(viewport: viewport)
+                .fill(hoodieColor.hoodColor.opacity(0.45))
+            NyxKangarooPocketShape(viewport: viewport)
+                .stroke(hoodieColor.trimColor.opacity(0.28), lineWidth: c.len(1.4))
+        }
+    }
+
+    private func sleevesAndPropLayer(_ c: NyxCoord) -> some View {
+        let sway = pose == .walking ? walkPhase * 10 : 0
+        return Group {
+            switch pose {
+            case .standing, .walking:
+                ZStack {
+                    sleeveCapsule(c, x: 18, y: 128, angle: 12 - sway)
+                    sleeveCapsule(c, x: 84, y: 128, angle: -12 - sway)
+                }
+
+            case .sitting:
+                ZStack {
+                    sleeveCapsule(c, x: 26, y: 140, angle: -26)
+                    sleeveCapsule(c, x: 76, y: 140, angle: 26)
+                }
+
+            case .reading:
+                ZStack {
+                    // Open gothic book held neatly in front
+                    readingBookLayer(c)
+                    sleeveCapsule(c, x: 27, y: 138, angle: -38)
+                    sleeveCapsule(c, x: 75, y: 138, angle: 38)
+                }
+
+            case .sleeping:
+                ZStack {
+                    sleeveCapsule(c, x: 29, y: 132, angle: -42)
+                    sleeveCapsule(c, x: 72, y: 136, angle: 30)
+                }
+            }
+        }
+    }
+
+    private func sleeveCapsule(_ c: NyxCoord, x: CGFloat, y: CGFloat, angle: Double) -> some View {
+        let w = c.len(16)
+        let h = c.len(42)
+        return ZStack(alignment: .bottom) {
+            Capsule()
+                .fill(
+                    LinearGradient(
+                        colors: [hoodieColor.hoodColor, hoodieColor.bodyColor],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: w, height: h)
+            // Little porcelain fingertips peeking out of cozy oversized cuff
+            Circle()
+                .fill(skinBase)
+                .frame(width: c.len(10), height: c.len(10))
+                .offset(y: c.len(3))
+        }
+        .rotationEffect(.degrees(angle))
+        .position(c.pt(x, y))
+    }
+
+    private func readingBookLayer(_ c: NyxCoord) -> some View {
+        let center = c.pt(51, 146)
+        let w = c.len(42)
+        let h = c.len(26)
+        return ZStack {
+            // Cover
+            RoundedRectangle(cornerRadius: c.len(4), style: .continuous)
+                .fill(Color(red: 0.27, green: 0.16, blue: 0.38))
+                .frame(width: w, height: h)
+            // Left & right cream pages
+            HStack(spacing: c.len(2.5)) {
+                RoundedRectangle(cornerRadius: c.len(2))
+                    .fill(Color(red: 0.97, green: 0.94, blue: 0.87))
+                RoundedRectangle(cornerRadius: c.len(2))
+                    .fill(Color(red: 0.95, green: 0.91, blue: 0.83))
+            }
+            .padding(c.len(3))
+            .frame(width: w, height: h)
+            // Violet bookmark ribbon
+            Rectangle()
+                .fill(hoodieColor.trimColor)
+                .frame(width: c.len(2.4), height: h * 0.85)
+        }
+        .position(center)
+        .shadow(color: .black.opacity(0.28), radius: c.len(3), y: c.len(2))
     }
 
     private var sideHairLayer: some View {
@@ -208,7 +478,6 @@ public struct NyxView: View {
         let glintR = c.len((isCompact ? 2.1 : 1.4) * glintScale)
 
         return ZStack {
-            // Violet iris gradient
             NyxIrisShape(viewport: viewport, openness: openness)
                 .fill(
                     LinearGradient(
@@ -218,11 +487,9 @@ public struct NyxView: View {
                     )
                 )
 
-            // Pupil
             NyxPupilShape(viewport: viewport, openness: openness)
                 .fill(linerDark)
 
-            // Eye sparkles (slightly larger at 24pt so she stays alive in compact island)
             Path { p in
                 p.addEllipse(in: CGRect(
                     x: c.pt(41.5, 60.5).x - glintR,
@@ -239,7 +506,6 @@ public struct NyxView: View {
             }
             .fill(.white)
 
-            // Winged eyeliner
             NyxEyelinerShape(viewport: viewport, tiltY: linerTilt)
                 .stroke(
                     linerDark,
@@ -285,7 +551,6 @@ public struct NyxView: View {
                 p.move(to: c.pt(57, 52.0))
                 p.addQuadCurve(to: c.pt(69, 52.5), control: c.pt(63, 49.0))
             default:
-                // Exact nyx.svg brows: M33 53.5 q6-3 12-.5 M57 53 q6-2.5 12 .5
                 p.move(to: c.pt(33, 53.5))
                 p.addQuadCurve(to: c.pt(45, 53.0), control: c.pt(39, 50.5))
                 p.move(to: c.pt(57, 53.0))
@@ -352,7 +617,6 @@ public struct NyxView: View {
                 }
                 .stroke(lipWine, style: StrokeStyle(lineWidth: strokeW, lineCap: .round))
             case .sleepy:
-                // Exact nyx.svg smirk: M45 73 q7 4 12-2
                 Path { p in
                     p.move(to: c.pt(45, 73))
                     p.addQuadCurve(to: c.pt(57, 71), control: c.pt(52, 77))
@@ -385,7 +649,7 @@ public struct NyxView: View {
             .fill(moonGold)
             .frame(width: c.len(size), height: c.len(size))
             .position(c.pt(71.5, 31.0))
-            .shadow(color: moonGold.opacity(detailLevel == .full ? 0.35 : 0), radius: c.len(3))
+            .shadow(color: moonGold.opacity(showFineDetails ? 0.35 : 0), radius: c.len(3))
     }
 
     // MARK: - Accessories
@@ -405,7 +669,7 @@ public struct NyxView: View {
     }
 
     private func headphonesLayer(_ c: NyxCoord) -> some View {
-        let bandColor = Color(red: 0.659, green: 0.902, blue: 0.855) // cool cyan-mint accent
+        let bandColor = Color(red: 0.659, green: 0.902, blue: 0.855)
         let cupOuter = Color(red: 0.770, green: 0.710, blue: 1.000)
         let cupInner = Color(red: 0.435, green: 0.353, blue: 0.788)
 
@@ -416,7 +680,6 @@ public struct NyxView: View {
                     style: StrokeStyle(lineWidth: c.len(isCompact ? 6.5 : 5.2), lineCap: .round)
                 )
 
-            // Left & right plush earcups
             Path(roundedRect: c.box(x: 11.5, y: 49, w: 12.5, h: 24), cornerRadius: c.len(6))
                 .fill(cupOuter)
             Path(roundedRect: c.box(x: 78, y: 49, w: 12.5, h: 24), cornerRadius: c.len(6))
@@ -432,8 +695,8 @@ public struct NyxView: View {
     }
 
     private func hardHatLayer(_ c: NyxCoord) -> some View {
-        let hatGold = Color(red: 1.000, green: 0.816, blue: 0.341)   // #ffd057
-        let hatAmber = Color(red: 0.898, green: 0.659, blue: 0.173)  // #e5a82c
+        let hatGold = Color(red: 1.000, green: 0.816, blue: 0.341)
+        let hatAmber = Color(red: 0.898, green: 0.659, blue: 0.173)
         let hatHighlight = Color(red: 1.000, green: 0.933, blue: 0.690)
 
         return ZStack {
@@ -446,24 +709,21 @@ public struct NyxView: View {
                     )
                 )
 
-            // Center safety ridge
             Path(roundedRect: c.box(x: 47, y: 11, w: 8, h: 22), cornerRadius: c.len(3.5))
                 .fill(hatHighlight.opacity(0.65))
 
-            // Brim
             NyxHardHatBrimShape(viewport: viewport)
                 .fill(hatAmber)
         }
     }
 
     private func clockLayer(_ c: NyxCoord) -> some View {
-        let clockCenter = isCompact ? c.pt(76, 75) : c.pt(76, 118)
-        let r = c.len(isCompact ? 11.5 : 16.0)
+        let clockCenter = isCompact ? c.pt(76, 75) : (isFullBody ? c.pt(83, 144) : c.pt(76, 118))
+        let r = c.len(isCompact ? 11.5 : (isFullBody ? 13.5 : 16.0))
         let clockDark = Color(red: 0.165, green: 0.125, blue: 0.278)
         let clockFace = Color(red: 0.985, green: 0.960, blue: 0.900)
 
         return ZStack {
-            // Twin bells on top
             Circle()
                 .fill(moonGold)
                 .frame(width: r * 0.56, height: r * 0.56)
@@ -473,7 +733,6 @@ public struct NyxView: View {
                 .frame(width: r * 0.56, height: r * 0.56)
                 .offset(x: r * 0.68, y: -r * 0.78)
 
-            // Outer rim & dial
             Circle()
                 .fill(clockDark)
                 .frame(width: r * 2.0, height: r * 2.0)
@@ -483,7 +742,6 @@ public struct NyxView: View {
                 .fill(clockFace)
                 .frame(width: r * 1.48, height: r * 1.48)
 
-            // Clock hands (10:10 aesthetic)
             Path { p in
                 let mid = CGPoint(x: r, y: r)
                 p.move(to: mid)

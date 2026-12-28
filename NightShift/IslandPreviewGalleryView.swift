@@ -37,16 +37,16 @@ struct IslandPreviewGalleryView: View {
         }
     }
 
-    // MARK: - Compact & Minimal (~24pt head-only)
+    // MARK: - Compact & Minimal (~32pt head-only)
 
     private var compactSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Compact & Minimal (~24 pt)")
+            Text("Compact & Minimal (~32 pt)")
                 .font(.headline)
                 .foregroundStyle(.white)
                 .accessibilityAddTraits(.isHeader)
 
-            Text("Fine details (choker, eyebrows, drawstrings) drop at this size so her face stays crisp.")
+            Text("Fine details (choker, eyebrows, drawstrings) drop at this size so her face fills the island clearly.")
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.68))
 
@@ -59,16 +59,15 @@ struct IslandPreviewGalleryView: View {
                         hoodieColor: hoodieColor,
                         detailLevel: .compact
                     )
-                    .frame(width: 24, height: 24)
-                    .clipShape(Circle())
+                    .frame(width: 32, height: 32)
 
-                    Spacer(minLength: 36)
+                    Spacer(minLength: 28)
 
                     Text("03:12")
                         .font(.caption.weight(.bold).monospacedDigit())
                         .foregroundStyle(goldPill)
                 }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 10)
                 .frame(width: 170, height: 37)
                 .background(cardBlack)
                 .clipShape(Capsule())
@@ -84,8 +83,7 @@ struct IslandPreviewGalleryView: View {
                         hoodieColor: hoodieColor,
                         detailLevel: .compact
                     )
-                    .frame(width: 22, height: 22)
-                    .clipShape(Circle())
+                    .frame(width: 28, height: 28)
                 }
 
                 Spacer()
@@ -98,15 +96,14 @@ struct IslandPreviewGalleryView: View {
                         ZStack {
                             Circle()
                                 .fill(cardBlack)
-                                .frame(width: 34, height: 34)
+                                .frame(width: 36, height: 36)
                             NyxView(
                                 expression: state.expression,
                                 accessory: state.accessory,
                                 hoodieColor: hoodieColor,
                                 detailLevel: .compact
                             )
-                            .frame(width: 24, height: 24)
-                            .clipShape(Circle())
+                            .frame(width: 30, height: 30)
                         }
                         Text(state.displayName)
                             .font(.system(size: 9, weight: .medium))

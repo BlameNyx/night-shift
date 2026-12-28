@@ -104,8 +104,7 @@ struct NightShiftLiveActivity: Widget {
                     hoodieColor: context.state.hoodieColor,
                     detailLevel: .compact
                 )
-                .frame(width: 24, height: 24)
-                .clipShape(Circle())
+                .frame(width: 32, height: 32)
             } compactTrailing: {
                 Text(context.state.trailingText)
                     .font(.caption2.weight(.bold).monospacedDigit())
@@ -118,8 +117,7 @@ struct NightShiftLiveActivity: Widget {
                     hoodieColor: context.state.hoodieColor,
                     detailLevel: .compact
                 )
-                .frame(width: 22, height: 22)
-                .clipShape(Circle())
+                .frame(width: 28, height: 28)
             }
         }
     }

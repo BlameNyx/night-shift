@@ -27,6 +27,26 @@ public enum NyxExpression: String, Codable, Hashable, Sendable, CaseIterable, Id
     }
 }
 
+public enum NyxPose: String, Codable, Hashable, Sendable, CaseIterable, Identifiable {
+    case standing
+    case walking
+    case sitting
+    case reading
+    case sleeping
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .standing: "Standing"
+        case .walking: "Walking"
+        case .sitting: "Sitting"
+        case .reading: "Reading"
+        case .sleeping: "Sleeping"
+        }
+    }
+}
+
 public enum NyxAccessory: String, Codable, Hashable, Sendable, CaseIterable, Identifiable {
     case none
     case headphones
@@ -100,6 +120,7 @@ public enum NyxHoodieColor: String, Codable, Hashable, Sendable, CaseIterable, I
 }
 
 public enum NyxDetailLevel: Sendable {
+    case fullBody
     case full
     case medium
     case compact

@@ -130,35 +130,3 @@ public struct AcknowledgeChargingIntent: LiveActivityIntent {
         return .result()
     }
 }
-
-public struct NightShiftAppShortcuts: AppShortcutsProvider {
-    public static var appShortcuts: [AppShortcut] {
-        [
-            AppShortcut(
-                intent: StartOrRefreshNightShiftIntent(),
-                phrases: [
-                    "Bring Nyx back in \(.applicationName)",
-                    "Start \(.applicationName) shift"
-                ],
-                shortTitle: "Bring Nyx Back",
-                systemImageName: "moon.stars.fill"
-            ),
-            AppShortcut(
-                intent: StartNyxTimerIntent(),
-                phrases: [
-                    "Start a timer in \(.applicationName)"
-                ],
-                shortTitle: "Start Nyx Timer",
-                systemImageName: "timer"
-            ),
-            AppShortcut(
-                intent: UpdateChargingStatusIntent(),
-                phrases: [
-                    "Update charging in \(.applicationName)"
-                ],
-                shortTitle: "Update Charging",
-                systemImageName: "battery.100.bolt"
-            ),
-        ]
-    }
-}

@@ -130,3 +130,62 @@ public struct AcknowledgeChargingIntent: LiveActivityIntent {
         return .result()
     }
 }
+
+public struct SaveFourAMThoughtIntent: LiveActivityIntent {
+    public static let title: LocalizedStringResource = "Tell Nyx a 4 AM Thought"
+    public static let description = IntentDescription("Leave a thought with Nyx and she'll bring it back at your chosen time.")
+    public static let openAppWhenRun: Bool = false
+
+    @Parameter(title: "Thought")
+    public var thought: String
+
+    public init() {}
+
+    public init(thought: String) {
+        self.thought = thought
+    }
+
+    @MainActor
+    public func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let saved = FourAMThoughtsStore.shared.addThought(thought) else {
+            return .result(dialog: "Write a thought first.")
+        }
+        NightJournalStore.shared.recordThoughtSaved(now: saved.createdAt)
+        _ = NightJournalStore.shared.ensureNightlyShelfFindAndDiary(now: saved.createdAt)
+        let timeText = FourAMThoughtsStore.shared.formattedDeliveryTime
+        return .result(dialog: "Saved. I'll bring it back at \(timeText).")
+    }
+}
+
+public struct CheckFourAMThoughtsIntent: LiveActivityIntent {
+    public static let title: LocalizedStringResource = "Return Due 4 AM Thoughts"
+    public static let description = IntentDescription("Show any due 4 AM thought in the Dynamic Island.")
+    public static let openAppWhenRun: Bool = false
+
+    public init() {}
+
+    @MainActor
+    public func perform() async throws -> some IntentResult {
+        if !FourAMThoughtsStore.shared.dueThoughts().isEmpty {
+            _ = await NightShiftIslandCoordinator.shared.startOrRefreshActivity(
+                source: "4 AM Thought",
+                forceNewShift: false
+            )
+        }
+        return .result()
+    }
+}
+
+public struct DismissDueThoughtIntent: LiveActivityIntent {
+    public static let title: LocalizedStringResource = "Dismiss 4 AM Thought"
+    public static let description = IntentDescription("Acknowledge the returned 4 AM thought and return Nyx to idle.")
+    public static let openAppWhenRun: Bool = false
+
+    public init() {}
+
+    @MainActor
+    public func perform() async throws -> some IntentResult {
+        await NightShiftIslandCoordinator.shared.dismissDueThought(source: "Island Button")
+        return .result()
+    }
+}

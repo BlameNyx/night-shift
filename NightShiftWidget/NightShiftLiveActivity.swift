@@ -35,6 +35,10 @@ struct NightShiftLiveActivity: Widget {
                             .font(.subheadline)
                             .foregroundStyle(.white.opacity(0.76))
                             .lineLimit(2)
+                            .environment(
+                                \.layoutDirection,
+                                BidirectionalTextHelper.isRightToLeft(context.state.line) ? .rightToLeft : .leftToRight
+                            )
                     }
 
                     Spacer(minLength: 8)
@@ -72,6 +76,10 @@ struct NightShiftLiveActivity: Widget {
                             .font(.caption)
                             .foregroundStyle(.white.opacity(0.78))
                             .lineLimit(2)
+                            .environment(
+                                \.layoutDirection,
+                                BidirectionalTextHelper.isRightToLeft(context.state.line) ? .rightToLeft : .leftToRight
+                            )
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -173,30 +181,58 @@ struct NightShiftLiveActivity: Widget {
             .accessibilityLabel("Let Nyx sleep while charging")
 
         case .idle:
-            HStack(spacing: 8) {
-                Button(intent: StartNyxTimerIntent(minutes: 15)) {
-                    Text("15m timer")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(darkInk)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 7)
-                        .background(goldAccent)
-                        .clipShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Start 15 minute Nyx timer")
+            if state.dueThoughtID != nil {
+                HStack(spacing: 8) {
+                    Button(intent: DismissDueThoughtIntent()) {
+                        Text("Got it")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(darkInk)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 7)
+                            .background(goldAccent)
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Dismiss returned 4 AM thought")
 
-                Button(intent: StartOrRefreshNightShiftIntent()) {
-                    Text("Refresh")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 7)
-                        .background(darkPill)
-                        .clipShape(Capsule())
+                    Button(intent: StartOrRefreshNightShiftIntent()) {
+                        Text("Refresh")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 7)
+                            .background(darkPill)
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Refresh Nyx in the Dynamic Island")
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Refresh Nyx in the Dynamic Island")
+            } else {
+                HStack(spacing: 8) {
+                    Button(intent: StartNyxTimerIntent(minutes: 15)) {
+                        Text("15m timer")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(darkInk)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 7)
+                            .background(goldAccent)
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Start 15 minute Nyx timer")
+
+                    Button(intent: StartOrRefreshNightShiftIntent()) {
+                        Text("Refresh")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 7)
+                            .background(darkPill)
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Refresh Nyx in the Dynamic Island")
+                }
             }
 
         case .music, .printDone, .nasTrouble:

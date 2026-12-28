@@ -12,6 +12,7 @@ public struct NightShiftAttributes: ActivityAttributes, Sendable {
         public var timerEndDate: Date?
         public var batteryPercent: Int?
         public var updatedAt: Date?
+        public var dueThoughtID: String?
 
         public init(
             state: NyxIslandState = .idle,
@@ -22,7 +23,8 @@ public struct NightShiftAttributes: ActivityAttributes, Sendable {
             timerStartDate: Date? = nil,
             timerEndDate: Date? = nil,
             batteryPercent: Int? = nil,
-            updatedAt: Date? = nil
+            updatedAt: Date? = nil,
+            dueThoughtID: String? = nil
         ) {
             self.state = state
             self.title = title ?? state.previewTitle
@@ -33,6 +35,7 @@ public struct NightShiftAttributes: ActivityAttributes, Sendable {
             self.timerEndDate = timerEndDate
             self.batteryPercent = batteryPercent
             self.updatedAt = updatedAt
+            self.dueThoughtID = dueThoughtID
         }
 
         public var isTimerActive: Bool {

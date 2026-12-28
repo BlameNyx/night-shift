@@ -291,4 +291,148 @@ final class NightShiftTests: XCTestCase {
         XCTAssertEqual(decoded.hoodieColor, .plum)
         XCTAssertEqual(decoded.outfit, .hoodie)
     }
+
+    func testShelfCatalogHas24UniqueFindsAndOnePerNightLimit() {
+        let finds = ShelfFindsCatalog.allFinds
+        XCTAssertEqual(finds.count, 24)
+        XCTAssertEqual(Set(finds.map(\.id)).count, 24)
+
+        let suiteName = "NightShiftTests.Shelf.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = NightJournalStore(defaults: defaults)
+        let night = makeDate(year: 2026, month: 12, day: 28, hour: 23, minute: 15)
+        store.recordAppOpen(now: night)
+        let first = store.ensureNightlyShelfFindAndDiary(now: night, forceRareRoll: 0.5)
+        XCTAssertNotNil(first.newFind)
+
+        store.recordTimer(minutes: 25, now: night.addingTimeInterval(600))
+        let second = store.ensureNightlyShelfFindAndDiary(now: night.addingTimeInterval(600), forceRareRoll: 0.5)
+        XCTAssertNil(second.newFind)
+        XCTAssertEqual(store.collectedFinds.count, 1)
+    }
+
+    func testNightKeyBoundary20To08() {
+        let cal = Calendar(identifier: .gregorian)
+        let at1959 = makeDate(year: 2026, month: 12, day: 28, hour: 19, minute: 59, calendar: cal)
+        let at2000 = makeDate(year: 2026, month: 12, day: 28, hour: 20, minute: 0, calendar: cal)
+        let at0330 = makeDate(year: 2026, month: 12, day: 29, hour: 3, minute: 30, calendar: cal)
+        let at0759 = makeDate(year: 2026, month: 12, day: 29, hour: 7, minute: 59, calendar: cal)
+        let at0800 = makeDate(year: 2026, month: 12, day: 29, hour: 8, minute: 0, calendar: cal)
+
+        XCTAssertNil(NightJournalStore.nightKey(for: at1959, calendar: cal))
+        XCTAssertEqual(NightJournalStore.nightKey(for: at2000, calendar: cal), "2026-12-28")
+        XCTAssertEqual(NightJournalStore.nightKey(for: at0330, calendar: cal), "2026-12-28")
+        XCTAssertEqual(NightJournalStore.nightKey(for: at0759, calendar: cal), "2026-12-28")
+        XCTAssertNil(NightJournalStore.nightKey(for: at0800, calendar: cal))
+    }
+
+    func testDiaryGenerationUsesOnlyRealEventsAndSupportsDelete() {
+        let recordNoMusicNoPrint = NightActivityRecord(
+            nightKey: "2026-12-28",
+            openCount: 2,
+            timerCount: 1,
+            timerTotalMinutes: 15,
+            musicSessionsCount: 0,
+            printsCompletedCount: 0
+        )
+        let lines = NightDiaryGenerator.generateLines(for: recordNoMusicNoPrint, seed: 0)
+        XCTAssertFalse(lines.isEmpty)
+        let joined = lines.joined(separator: " ").lowercased()
+        XCTAssertFalse(joined.contains("print"))
+        XCTAssertFalse(joined.contains("playlist"))
+        XCTAssertTrue(joined.contains("15"))
+
+        let suiteName = "NightShiftTests.Diary.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = NightJournalStore(defaults: defaults)
+        let night = makeDate(year: 2026, month: 12, day: 28, hour: 22, minute: 0)
+        store.recordAppOpen(now: night)
+        store.ensureNightlyShelfFindAndDiary(now: night)
+        XCTAssertEqual(store.diaryPages.count, 1)
+
+        store.deleteDiaryPage(nightKey: "2026-12-28")
+        XCTAssertEqual(store.diaryPages.count, 0)
+        store.recordAppOpen(now: night.addingTimeInterval(300))
+        store.ensureNightlyShelfFindAndDiary(now: night.addingTimeInterval(300))
+        XCTAssertEqual(store.diaryPages.count, 0, "Deleted page must stay deleted")
+    }
+
+    func testFourAMThoughtSchedulingAndDelivery() {
+        let suiteName = "NightShiftTests.Thoughts.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let cal = Calendar(identifier: .gregorian)
+        let store = FourAMThoughtsStore(defaults: defaults)
+        XCTAssertEqual(store.deliveryHour, 14)
+
+        let at4AM = makeDate(year: 2026, month: 12, day: 29, hour: 4, minute: 10, calendar: cal)
+        let saved = store.addThought("Remember the synth melody", now: at4AM, calendar: cal)!
+        XCTAssertEqual(cal.component(.day, from: saved.deliverAt), 29)
+        XCTAssertEqual(cal.component(.hour, from: saved.deliverAt), 14)
+        XCTAssertTrue(store.dueThoughts(at: at4AM.addingTimeInterval(3600)).isEmpty)
+
+        let at201PM = makeDate(year: 2026, month: 12, day: 29, hour: 14, minute: 1, calendar: cal)
+        XCTAssertEqual(store.dueThoughts(at: at201PM).count, 1)
+
+        store.dismissThought(saved.id)
+        XCTAssertTrue(store.dueThoughts(at: at201PM).isEmpty)
+
+        let at10PM = makeDate(year: 2026, month: 12, day: 29, hour: 22, minute: 0, calendar: cal)
+        let nextDay = store.addThought("Check the moon", now: at10PM, calendar: cal)!
+        XCTAssertEqual(cal.component(.day, from: nextDay.deliverAt), 30)
+        XCTAssertEqual(cal.component(.hour, from: nextDay.deliverAt), 14)
+    }
+
+    func testBidirectionalRTLDetection() {
+        XCTAssertTrue(BidirectionalTextHelper.isRightToLeft("שלום ניקס"))
+        XCTAssertTrue(BidirectionalTextHelper.isRightToLeft("123 לילה טוב"))
+        XCTAssertFalse(BidirectionalTextHelper.isRightToLeft("Quiet shift so far."))
+        XCTAssertFalse(BidirectionalTextHelper.isRightToLeft("Hello שלום"))
+        XCTAssertFalse(BidirectionalTextHelper.isRightToLeft(""))
+    }
+
+    @MainActor
+    func testRoomSpeechBubbleOnPokeAndStroke() {
+        let controller = RoomBehaviorController()
+        let t0 = Date(timeIntervalSince1970: 1_800_500_000)
+
+        XCTAssertNil(controller.speechBubbleText)
+        controller.poke(reduceMotion: true, now: t0)
+        XCTAssertNotNil(controller.speechBubbleText)
+
+        for idx in 1...4 {
+            controller.poke(reduceMotion: true, now: t0.addingTimeInterval(Double(idx) * 0.3))
+        }
+        XCTAssertEqual(controller.expression, .grumpy)
+        XCTAssertEqual(controller.speechBubbleText, "Okay, that's five. Hands off.")
+
+        controller.stroke(reduceMotion: true, now: t0.addingTimeInterval(2.0))
+        XCTAssertEqual(controller.expression, .blushing)
+        XCTAssertNotNil(controller.speechBubbleText)
+
+        controller.clearSpeech(reduceMotion: true)
+        XCTAssertNil(controller.speechBubbleText)
+    }
+
+    private func makeDate(
+        year: Int,
+        month: Int,
+        day: Int,
+        hour: Int,
+        minute: Int,
+        calendar: Calendar = Calendar(identifier: .gregorian)
+    ) -> Date {
+        var comps = DateComponents()
+        comps.year = year
+        comps.month = month
+        comps.day = day
+        comps.hour = hour
+        comps.minute = minute
+        return calendar.date(from: comps)!
+    }
 }

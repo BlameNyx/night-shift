@@ -186,6 +186,21 @@ public final class NightShiftIslandCoordinator: @unchecked Sendable {
             )
 
         case .idle, .music, .printDone, .nasTrouble:
+            if let due = FourAMThoughtsStore.shared.dueThoughts(at: now).first {
+                FourAMThoughtsStore.shared.markDelivered(due.id, now: now)
+                return NightShiftAttributes.ContentState(
+                    state: .idle,
+                    title: "Your 4 AM thought",
+                    line: due.text,
+                    trailingText: Self.formatClockTime(now),
+                    hoodieColor: snapshot.hoodieColor,
+                    timerStartDate: nil,
+                    timerEndDate: nil,
+                    batteryPercent: snapshot.batteryPercent,
+                    updatedAt: now,
+                    dueThoughtID: due.id.uuidString
+                )
+            }
             return NightShiftAttributes.ContentState(
                 state: .idle,
                 title: "Night Shift",
@@ -195,7 +210,8 @@ public final class NightShiftIslandCoordinator: @unchecked Sendable {
                 timerStartDate: nil,
                 timerEndDate: nil,
                 batteryPercent: snapshot.batteryPercent,
-                updatedAt: now
+                updatedAt: now,
+                dueThoughtID: nil
             )
         }
     }
@@ -327,6 +343,9 @@ public final class NightShiftIslandCoordinator: @unchecked Sendable {
         snapshot.lastUpdatedAt = now
         snapshot.lastUpdateSource = source
 
+        NightJournalStore.shared.recordTimer(minutes: clampedMinutes, now: now)
+        _ = NightJournalStore.shared.ensureNightlyShelfFindAndDiary(now: now)
+
         let result = await pushOrStart(snapshot: &snapshot, now: now)
         return result ?? "Timer started for \(clampedMinutes) min."
     }
@@ -438,6 +457,11 @@ public final class NightShiftIslandCoordinator: @unchecked Sendable {
             )
         }
 
+        if chargingChanged && isCharging {
+            NightJournalStore.shared.recordCharging(now: now)
+            _ = NightJournalStore.shared.ensureNightlyShelfFindAndDiary(now: now)
+        }
+
         // If plugging in from a Shortcut while no activity exists, start one automatically.
         if isCharging && Activity<NightShiftAttributes>.activities.isEmpty {
             let error = await pushOrStart(snapshot: &snapshot, now: now)
@@ -497,6 +521,17 @@ public final class NightShiftIslandCoordinator: @unchecked Sendable {
         snapshot.outfit = outfit
         snapshot.lastUpdatedAt = now
         saveSnapshot(snapshot)
+    }
+
+    @MainActor
+    public func dismissDueThought(source: String, now: Date = .now) async {
+        if let due = FourAMThoughtsStore.shared.dueThoughts(at: now).first {
+            FourAMThoughtsStore.shared.dismissThought(due.id)
+        }
+        var snapshot = loadSnapshot()
+        snapshot.lastUpdatedAt = now
+        snapshot.lastUpdateSource = source
+        _ = await pushOrUpdateIfActive(snapshot: snapshot, now: now)
     }
 
     @MainActor

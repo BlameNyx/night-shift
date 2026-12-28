@@ -156,6 +156,16 @@ struct RoomSceneView: View {
                             .accessibilityAction(named: "Stroke Nyx") {
                                 controller.stroke(reduceMotion: reduceMotion)
                             }
+
+                        // 9. Speech bubble above Nyx's head (clamped safely on-screen, auto RTL/LTR)
+                        if let text = controller.speechBubbleText {
+                            speechBubbleView(
+                                text: text,
+                                anchorX: nyxScreenX,
+                                anchorY: nyxCenterY - baseHeight * 0.56 * depthScale + controller.jumpOffset,
+                                containerWidth: w
+                            )
+                        }
                     }
                 }
             }
@@ -173,6 +183,58 @@ struct RoomSceneView: View {
             controller.updateReduceMotion(reduced)
             startAmbientAnimations(reduceMotion: reduced)
         }
+    }
+
+    private func speechBubbleView(
+        text: String,
+        anchorX: CGFloat,
+        anchorY: CGFloat,
+        containerWidth: CGFloat
+    ) -> some View {
+        let maxBubbleWidth = min(240.0, max(160.0, containerWidth - 36.0))
+        let halfW = maxBubbleWidth * 0.5
+        let clampedX = min(max(anchorX, halfW + 14.0), containerWidth - halfW - 14.0)
+        let clampedY = max(92.0, anchorY - 22.0)
+        let tailOffsetX = min(max(anchorX - clampedX, -halfW + 22.0), halfW - 22.0)
+        let isRTL = BidirectionalTextHelper.isRightToLeft(text)
+        let ink = Color(red: 0.078, green: 0.055, blue: 0.122)
+
+        return Button {
+            controller.clearSpeech(reduceMotion: reduceMotion)
+        } label: {
+            VStack(spacing: -1) {
+                Text(text)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.white.opacity(0.95))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+                    .environment(\.layoutDirection, isRTL ? .rightToLeft : .leftToRight)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .frame(maxWidth: maxBubbleWidth)
+                    .background(Color(red: 0.133, green: 0.106, blue: 0.235).opacity(0.96))
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .stroke(Color(red: 0.725, green: 0.659, blue: 1.0).opacity(0.55), lineWidth: 1.4)
+                    )
+
+                SpeechBubbleTail()
+                    .fill(Color(red: 0.133, green: 0.106, blue: 0.235).opacity(0.96))
+                    .overlay(
+                        SpeechBubbleTail()
+                            .stroke(ink.opacity(0.35), lineWidth: 0.8)
+                    )
+                    .frame(width: 14, height: 8)
+                    .offset(x: tailOffsetX)
+            }
+            .shadow(color: .black.opacity(0.38), radius: 8, y: 4)
+        }
+        .buttonStyle(.plain)
+        .position(x: clampedX, y: clampedY)
+        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.92, anchor: .bottom)))
+        .accessibilityLabel("Nyx says: \(text)")
+        .accessibilityHint("Tap to dismiss")
     }
 
     private func startAmbientAnimations(reduceMotion: Bool) {
@@ -283,5 +345,16 @@ struct RoomSceneView: View {
                 height: container.height
             )
         }
+    }
+}
+
+private struct SpeechBubbleTail: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        p.closeSubpath()
+        return p
     }
 }

@@ -62,9 +62,9 @@ enum RoomHotspot: String, Identifiable, CaseIterable {
     var accessibilityHint: String {
         switch self {
         case .window: "Shows tonight's real moon phase"
-        case .shelves: "Opens shelf preview"
+        case .shelves: "Opens her shelf finds"
         case .outfits: "Choose Nyx's outfit and hoodie color"
-        case .diary: "Opens diary preview"
+        case .diary: "Opens nightly diary and 4 AM thoughts"
         case .phone: "Opens chat preview"
         }
     }

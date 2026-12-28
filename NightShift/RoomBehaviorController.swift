@@ -27,11 +27,14 @@ final class RoomBehaviorController {
     private(set) var jumpOffset: CGFloat = 0
     private(set) var showBlushSparkles = false
     private(set) var pokeCount = 0
+    private(set) var speechBubbleText: String?
 
     var pose: NyxPose = .standing
     var expression: NyxExpression = .sleepy
     var accessory: NyxAccessory = .none
     var isIndependentMode = true
+    var onPokeRecorded: ((Bool) -> Void)?
+    var onStrokeRecorded: (() -> Void)?
 
     private var walkStartPosition = CGPoint(x: 0.50, y: 0.72)
     private var walkTargetPosition = CGPoint(x: 0.50, y: 0.72)
@@ -44,10 +47,20 @@ final class RoomBehaviorController {
     private var blinkTask: Task<Void, Never>?
     private var reactionResetTask: Task<Void, Never>?
     private var jumpResetTask: Task<Void, Never>?
+    private var speechDismissTask: Task<Void, Never>?
     private var recentPokeTimestamps: [Date] = []
     private var lastStrokeAt: Date?
     private var manualPauseUntil: Date?
     private var isStarted = false
+
+    private let arrivalQuips = [
+        "Moon's looking good tonight.",
+        "Checking the shelves.",
+        "This spot's cozy.",
+        "Good track.",
+        "Quiet shift so far.",
+        "Still watching the clock.",
+    ]
 
     private let pokeCaptions = [
         "Hey.",
@@ -176,16 +189,49 @@ final class RoomBehaviorController {
         blinkTask?.cancel()
         reactionResetTask?.cancel()
         jumpResetTask?.cancel()
+        speechDismissTask?.cancel()
         behaviorTask = nil
         walkCompletionTask = nil
         blinkTask = nil
         reactionResetTask = nil
         jumpResetTask = nil
+        speechDismissTask = nil
         staticPosition = current
         isWalking = false
         isBlinking = false
         jumpOffset = 0
         showBlushSparkles = false
+        speechBubbleText = nil
+    }
+
+    func say(_ text: String, duration: TimeInterval = 4.5, reduceMotion: Bool = false) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        speechDismissTask?.cancel()
+        if reduceMotion {
+            speechBubbleText = trimmed
+        } else {
+            withAnimation(.easeOut(duration: 0.22)) {
+                speechBubbleText = trimmed
+            }
+        }
+        speechDismissTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(duration))
+            guard !Task.isCancelled, let self else { return }
+            self.clearSpeech(reduceMotion: reduceMotion)
+        }
+    }
+
+    func clearSpeech(reduceMotion: Bool = false) {
+        speechDismissTask?.cancel()
+        speechDismissTask = nil
+        if reduceMotion {
+            speechBubbleText = nil
+        } else {
+            withAnimation(.easeOut(duration: 0.2)) {
+                speechBubbleText = nil
+            }
+        }
     }
 
     func updateReduceMotion(_ reduceMotion: Bool) {
@@ -288,7 +334,9 @@ final class RoomBehaviorController {
             pokeCount = 5
             expression = .grumpy
             showBlushSparkles = false
-            activityCaption = "Okay, that's five. Hands off."
+            activityCaption = "Grumpy"
+            say("Okay, that's five. Hands off.", duration: 5.0, reduceMotion: reduceMotion)
+            onPokeRecorded?(true)
 
             reactionResetTask = Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(5.0))
@@ -301,7 +349,9 @@ final class RoomBehaviorController {
             let idx = (recentPokeTimestamps.count - 1) % pokeCaptions.count
             expression = expression == .asleep ? .worried : (recentPokeTimestamps.count >= 3 ? .focused : .sleepy)
             showBlushSparkles = false
-            activityCaption = pokeCaptions[idx]
+            activityCaption = "Startled"
+            say(pokeCaptions[idx], duration: 2.5, reduceMotion: reduceMotion)
+            onPokeRecorded?(false)
 
             reactionResetTask = Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(2.5))
@@ -335,7 +385,9 @@ final class RoomBehaviorController {
 
         expression = .blushing
         showBlushSparkles = !reduceMotion
-        activityCaption = strokeCaptions.randomElement() ?? "Hmph… okay, fine."
+        activityCaption = "Blushing"
+        say(strokeCaptions.randomElement() ?? "Hmph… okay, fine.", duration: 4.5, reduceMotion: reduceMotion)
+        onStrokeRecorded?()
 
         reactionResetTask?.cancel()
         reactionResetTask = Task { @MainActor [weak self] in
@@ -568,6 +620,10 @@ final class RoomBehaviorController {
             self.accessory = arrivalAccessory
             self.activityCaption = arrivalCaption
             self.walkCompletionTask = nil
+            if arrivalPose != .sleeping && self.speechBubbleText == nil && Double.random(in: 0..<1) < 0.35 {
+                let quip = self.arrivalQuips.randomElement() ?? "Quiet shift so far."
+                self.say(quip, duration: 4.0, reduceMotion: reduceMotion)
+            }
         }
     }
 

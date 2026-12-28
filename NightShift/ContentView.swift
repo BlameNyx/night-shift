@@ -6,11 +6,16 @@ struct ContentView: View {
     @State private var selectedOutfit: NyxOutfit = .hoodie
     @State private var selectedHoodie: NyxHoodieColor = .gothicBlack
     @State private var moonPhase: MoonPhaseInfo = MoonPhaseCalculator.phase(for: .now)
+    @State private var collectedFinds: [CollectedShelfFind] = NightJournalStore.shared.collectedFinds
+    @State private var dueThoughtCount: Int = FourAMThoughtsStore.shared.dueThoughts().count
     @State private var showRoomHints = true
     @State private var hintsFadeTask: Task<Void, Never>?
 
     @State private var showOutfitsSheet = false
     @State private var showMoonSheet = false
+    @State private var showShelfSheet = false
+    @State private var showDiarySheet = false
+    @State private var diaryInitialTab: JournalSheetTab = .diary
     @State private var activePlaceholder: RoomPlaceholderFeature?
     @State private var showIslandSheet = false
     @State private var showIslandGallery = false
@@ -63,6 +68,18 @@ struct ContentView: View {
             .presentationDetents([.medium])
             .presentationDragIndicator(.visible)
         }
+        .sheet(isPresented: $showShelfSheet) {
+            ShelfSheetView(collectedFinds: collectedFinds)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showDiarySheet) {
+            DiaryAndThoughtsSheetView(initialTab: diaryInitialTab) {
+                refreshJournalAndThoughts(announce: false)
+            }
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
         .sheet(item: $activePlaceholder) { feature in
             RoomPlaceholderSheetView(feature: feature)
                 .presentationDetents([.medium])
@@ -87,6 +104,17 @@ struct ContentView: View {
             }
         }
         .task {
+            roomController.onPokeRecorded = { becameGrumpy in
+                NightJournalStore.shared.recordPoke(becameGrumpy: becameGrumpy)
+                _ = NightJournalStore.shared.ensureNightlyShelfFindAndDiary()
+                collectedFinds = NightJournalStore.shared.collectedFinds
+            }
+            roomController.onStrokeRecorded = {
+                NightJournalStore.shared.recordStroke()
+                _ = NightJournalStore.shared.ensureNightlyShelfFindAndDiary()
+                collectedFinds = NightJournalStore.shared.collectedFinds
+            }
+
             manager.startObserving()
             selectedOutfit = manager.snapshot.outfit
             selectedHoodie = manager.snapshot.hoodieColor
@@ -97,12 +125,17 @@ struct ContentView: View {
             if let activeState = manager.activeIslandState {
                 roomController.syncFromIslandState(activeState, reduceMotion: reduceMotion)
             }
+
+            NightJournalStore.shared.recordAppOpen()
+            refreshJournalAndThoughts(announce: true)
             scheduleRoomHintsFade()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 moonPhase = MoonPhaseCalculator.phase(for: .now)
                 manager.handleAppBecameActive()
+                NightJournalStore.shared.recordAppOpen()
+                refreshJournalAndThoughts(announce: true)
             }
         }
         .onChange(of: manager.activeIslandState) { _, newState in
@@ -137,6 +170,28 @@ struct ContentView: View {
             .accessibilityHint("Tap to toggle independent wandering")
 
             Spacer(minLength: 4)
+
+            // Quick 4 AM thoughts note button (shows gold dot when a thought has returned)
+            Button {
+                diaryInitialTab = .thoughts
+                showDiarySheet = true
+            } label: {
+                ZStack(alignment: .topTrailing) {
+                    Image(systemName: "text.bubble")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(dueThoughtCount > 0 ? goldPill : .white.opacity(0.86))
+                        .frame(width: 30, height: 30)
+                        .background(Color.black.opacity(0.46))
+                        .clipShape(Circle())
+                    if dueThoughtCount > 0 {
+                        Circle()
+                            .fill(goldPill)
+                            .frame(width: 8, height: 8)
+                            .offset(x: 1, y: 1)
+                    }
+                }
+            }
+            .accessibilityLabel(dueThoughtCount > 0 ? "4 AM thoughts, \(dueThoughtCount) returned" : "Open 4 AM thoughts")
 
             // Tiny ? toggle for interactive room object labels
             Button {
@@ -200,11 +255,31 @@ struct ContentView: View {
         case .outfits:
             showOutfitsSheet = true
         case .shelves:
-            activePlaceholder = .shelves
+            refreshJournalAndThoughts(announce: false)
+            showShelfSheet = true
         case .diary:
-            activePlaceholder = .diary
+            refreshJournalAndThoughts(announce: false)
+            diaryInitialTab = .diary
+            showDiarySheet = true
         case .phone:
             activePlaceholder = .chat
+        }
+    }
+
+    private func refreshJournalAndThoughts(announce: Bool) {
+        let outcome = NightJournalStore.shared.ensureNightlyShelfFindAndDiary()
+        collectedFinds = NightJournalStore.shared.collectedFinds
+
+        let due = FourAMThoughtsStore.shared.dueThoughts()
+        dueThoughtCount = due.count
+
+        if announce {
+            if let thought = due.first {
+                FourAMThoughtsStore.shared.markDelivered(thought.id)
+                roomController.say("You told me last night: \"\(thought.text)\"", duration: 6.5, reduceMotion: reduceMotion)
+            } else if outcome.newFind != nil {
+                roomController.say("Left something on the shelf for tonight.", duration: 5.0, reduceMotion: reduceMotion)
+            }
         }
     }
 

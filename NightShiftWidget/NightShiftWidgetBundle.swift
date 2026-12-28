@@ -5,5 +5,6 @@ import WidgetKit
 struct NightShiftWidgetBundle: WidgetBundle {
     var body: some Widget {
         NightShiftLiveActivity()
+        NightShiftWakeControl()
     }
 }

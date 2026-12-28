@@ -4,11 +4,12 @@ struct ContentView: View {
     @State private var manager = LiveActivityPushManager()
     @State private var roomController = RoomBehaviorController()
     @State private var selectedHoodie: NyxHoodieColor = .gothicBlack
-    @State private var selectedIslandState: NyxIslandState = .idle
     @State private var showControlsSheet = false
+    @State private var showIslandSheet = false
     @State private var showIslandGallery = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     private let panelNavy = Color(red: 0.086, green: 0.071, blue: 0.165)   // #16122a
     private let goldPill = Color(red: 1.000, green: 0.890, blue: 0.490)    // #ffe37d
@@ -40,9 +41,15 @@ struct ContentView: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
+        .sheet(isPresented: $showIslandSheet) {
+            IslandControlSheetView(manager: manager) {
+                showIslandGallery = true
+            }
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
         .sheet(isPresented: $showIslandGallery) {
             IslandPreviewGalleryView(hoodieColor: selectedHoodie) { state in
-                selectedIslandState = state
                 roomController.applyManualSelection(
                     pose: state == .charging ? .sleeping : roomController.pose,
                     expression: state.expression,
@@ -54,6 +61,20 @@ struct ContentView: View {
         }
         .task {
             manager.startObserving()
+            selectedHoodie = manager.snapshot.hoodieColor
+            if let activeState = manager.activeIslandState {
+                roomController.syncFromIslandState(activeState, reduceMotion: reduceMotion)
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                manager.handleAppBecameActive()
+            }
+        }
+        .onChange(of: manager.activeIslandState) { _, newState in
+            if let newState {
+                roomController.syncFromIslandState(newState, reduceMotion: reduceMotion)
+            }
         }
     }
 
@@ -77,19 +98,25 @@ struct ContentView: View {
 
             Spacer()
 
-            if manager.activeActivityID != nil {
+            if manager.isTimerActive,
+               let start = manager.snapshot.timerStartDate,
+               let end = manager.snapshot.timerEndDate {
                 Button {
-                    manager.endAllActivities()
+                    showIslandSheet = true
                 } label: {
-                    Text("Clear Island")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(goldPill)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Color.black.opacity(0.46))
-                        .clipShape(Capsule())
+                    HStack(spacing: 5) {
+                        Image(systemName: "timer")
+                            .font(.caption2.weight(.bold))
+                        Text(timerInterval: start...end, countsDown: true)
+                            .font(.caption.weight(.bold).monospacedDigit())
+                    }
+                    .foregroundStyle(darkInk)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 6)
+                    .background(goldPill)
+                    .clipShape(Capsule())
                 }
-                .accessibilityLabel("Clear Dynamic Island preview")
+                .accessibilityLabel("Active timer. Open Island Controls")
             }
         }
     }
@@ -117,12 +144,9 @@ struct ContentView: View {
             )
 
             Button {
-                manager.startOrUpdatePreview(
-                    state: selectedIslandState,
-                    hoodieColor: selectedHoodie
-                )
+                showIslandSheet = true
             } label: {
-                Text(manager.activeActivityID == nil ? "Show in Island" : "Update Island")
+                Text(manager.activeActivityID == nil ? "Island" : "Island • Live")
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(darkInk)
                     .frame(maxWidth: .infinity)
@@ -130,7 +154,7 @@ struct ContentView: View {
                     .background(goldPill)
                     .clipShape(Capsule())
             }
-            .accessibilityLabel("Show Nyx preview in Dynamic Island")
+            .accessibilityLabel("Open Dynamic Island controls")
 
             Button {
                 showControlsSheet = true
@@ -197,7 +221,6 @@ struct ContentView: View {
                                             accessory: roomController.accessory,
                                             reduceMotion: reduceMotion
                                         )
-                                        syncMatchingIslandState()
                                     } label: {
                                         Text(expr.displayName)
                                             .font(.caption.weight(.semibold))
@@ -227,7 +250,6 @@ struct ContentView: View {
                                         accessory: acc,
                                         reduceMotion: reduceMotion
                                     )
-                                    syncMatchingIslandState()
                                 } label: {
                                     Text(acc.displayName)
                                         .font(.caption.weight(.semibold))
@@ -251,6 +273,7 @@ struct ContentView: View {
                                 let isSelected = selectedHoodie == color
                                 Button {
                                     selectedHoodie = color
+                                    manager.setHoodieColor(color)
                                 } label: {
                                     HStack(spacing: 6) {
                                         Circle()
@@ -287,17 +310,11 @@ struct ContentView: View {
                     }
                     .padding(.top, 4)
                     .accessibilityLabel("Open Dynamic Island look preview gallery")
-
-                    if !manager.lastStatusMessage.isEmpty {
-                        Text(manager.lastStatusMessage)
-                            .font(.caption2)
-                            .foregroundStyle(.white.opacity(0.65))
-                    }
                 }
                 .padding(20)
             }
             .background(panelNavy.ignoresSafeArea())
-            .navigationTitle("Nyx Look & Island")
+            .navigationTitle("Nyx Look")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -307,20 +324,6 @@ struct ContentView: View {
             .toolbarBackground(panelNavy, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
-        }
-    }
-
-    private func syncMatchingIslandState() {
-        if let match = NyxIslandState.allCases.first(where: {
-            $0.expression == roomController.expression && $0.accessory == roomController.accessory
-        }) {
-            selectedIslandState = match
-        } else if let exprMatch = NyxIslandState.allCases.first(where: {
-            $0.expression == roomController.expression
-        }) {
-            selectedIslandState = exprMatch
-        } else {
-            selectedIslandState = .idle
         }
     }
 }

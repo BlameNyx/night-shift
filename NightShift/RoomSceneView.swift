@@ -14,10 +14,7 @@ struct RoomSceneView: View {
             let w = geo.size.width
             let h = geo.size.height
             let imgRect = aspectFillRect(container: CGSize(width: w, height: h), mediaAspect: imageAspect)
-            let depthScale = max(0.86, min(1.10, 0.84 + (controller.position.y - 0.62) * 0.95))
-            let nyxHeight = imgRect.height * 0.245 * depthScale
-            let nyxScreenX = imgRect.minX + controller.position.x * imgRect.width
-            let nyxScreenY = imgRect.minY + controller.position.y * imgRect.height
+            let baseHeight = imgRect.height * 0.245
 
             ZStack(alignment: .topLeading) {
                 // High-craft illustrated twilight room background (zero overlaps, empty floor)
@@ -28,24 +25,38 @@ struct RoomSceneView: View {
                     .clipped()
                     .accessibilityHidden(true)
 
-                // Full-body ink-outlined cel-shaded chibi Nyx living in the room
-                NyxView(
-                    expression: controller.expression,
-                    accessory: controller.accessory,
-                    hoodieColor: hoodieColor,
-                    detailLevel: .fullBody,
-                    pose: controller.pose,
-                    walkPhase: controller.walkPhase,
-                    isBlinking: controller.isBlinking
-                )
-                .frame(height: nyxHeight)
-                .scaleEffect(x: controller.facingLeft ? -1 : 1, y: 1)
-                .position(
-                    x: nyxScreenX,
-                    y: nyxScreenY - nyxHeight * 0.44 + (breathe && controller.pose != .walking ? -1.8 : 1.8)
-                )
-                .shadow(color: Color.black.opacity(0.28), radius: 10, y: 7)
-                .allowsHitTesting(false)
+                // Deterministic frame-driven layer: fixed layout size + GPU-only depth scale + instant flip
+                TimelineView(.animation(paused: !controller.isWalking || reduceMotion)) { timeline in
+                    let sample = controller.resolvedMovement(at: timeline.date)
+                    let pos = sample.position
+                    let depthScale = max(0.86, min(1.10, 0.84 + (pos.y - 0.62) * 0.95))
+                    let nyxScreenX = imgRect.minX + pos.x * imgRect.width
+                    let nyxScreenY = imgRect.minY + pos.y * imgRect.height
+                    let idleBob: CGFloat = (breathe && !controller.isWalking && controller.pose != .walking) ? -1.6 : 1.6
+
+                    NyxView(
+                        expression: controller.expression,
+                        accessory: controller.accessory,
+                        hoodieColor: hoodieColor,
+                        detailLevel: .fullBody,
+                        pose: controller.pose,
+                        walkPhase: sample.walkPhase,
+                        isBlinking: controller.isBlinking
+                    )
+                    .frame(height: baseHeight)
+                    .scaleEffect(x: controller.facingLeft ? -1 : 1, y: 1, anchor: .center)
+                    .transaction { txn in
+                        txn.animation = nil
+                    }
+                    .scaleEffect(depthScale, anchor: .bottom)
+                    .offset(y: idleBob)
+                    .position(
+                        x: nyxScreenX,
+                        y: nyxScreenY - baseHeight * 0.44
+                    )
+                    .shadow(color: Color.black.opacity(0.28), radius: 10, y: 7)
+                    .allowsHitTesting(false)
+                }
             }
             .contentShape(Rectangle())
             .gesture(

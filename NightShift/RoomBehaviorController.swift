@@ -11,16 +11,17 @@ struct RoomActivitySpot: Sendable {
     let caption: String
     let minDwellSeconds: Double
     let maxDwellSeconds: Double
+    let preferredFacingLeft: Bool?
 }
 
-/// Gives Nyx an autonomous, calm life inside Her Room: she quietly picks activities on her own,
-/// strolls between cozy spots, blinks naturally, and yields gracefully when you tap the floor.
+/// Gives Nyx an autonomous, calm life inside Her Room with deterministic frame-interpolated
+/// walking so mid-walk taps pivot smoothly from her exact visual spot without shifting or warping.
 @MainActor
 @Observable
 final class RoomBehaviorController {
-    private(set) var position = CGPoint(x: 0.50, y: 0.72)
+    private(set) var staticPosition = CGPoint(x: 0.50, y: 0.72)
+    private(set) var isWalking = false
     private(set) var facingLeft = false
-    private(set) var walkPhase: CGFloat = 0
     private(set) var isBlinking = false
     private(set) var activityCaption = "Hanging out"
 
@@ -29,12 +30,37 @@ final class RoomBehaviorController {
     var accessory: NyxAccessory = .none
     var isIndependentMode = true
 
+    private var walkStartPosition = CGPoint(x: 0.50, y: 0.72)
+    private var walkTargetPosition = CGPoint(x: 0.50, y: 0.72)
+    private var walkStartTime: Date = .now
+    private var walkDuration: TimeInterval = 1.0
+
     private var lastSpotID = "rug-idle"
     private var behaviorTask: Task<Void, Never>?
-    private var walkTask: Task<Void, Never>?
+    private var walkCompletionTask: Task<Void, Never>?
     private var blinkTask: Task<Void, Never>?
     private var manualPauseUntil: Date?
     private var isStarted = false
+
+    var position: CGPoint {
+        resolvedMovement(at: .now).position
+    }
+
+    /// Deterministic frame sample used by `RoomSceneView`'s `TimelineView`.
+    /// Smoothstep eases position and a sine envelope smoothly ramps stride legs in and out of zero.
+    func resolvedMovement(at date: Date) -> (position: CGPoint, walkPhase: CGFloat) {
+        guard isWalking else {
+            return (staticPosition, 0)
+        }
+        let elapsed = max(0, date.timeIntervalSince(walkStartTime))
+        let t = min(1.0, elapsed / max(walkDuration, 0.001))
+        let eased = t * t * (3.0 - 2.0 * t)
+        let x = walkStartPosition.x + (walkTargetPosition.x - walkStartPosition.x) * eased
+        let y = walkStartPosition.y + (walkTargetPosition.y - walkStartPosition.y) * eased
+        let envelope = sin(t * .pi)
+        let phase = CGFloat(envelope * sin(elapsed * 7.2))
+        return (CGPoint(x: x, y: y), phase)
+    }
 
     /// Normalized (u, v) coordinates calibrated to the 9:16 `RoomBackground` artwork.
     private let spots: [RoomActivitySpot] = [
@@ -46,7 +72,8 @@ final class RoomBehaviorController {
             accessory: .none,
             caption: "Hanging out on the rug",
             minDwellSeconds: 12,
-            maxDwellSeconds: 20
+            maxDwellSeconds: 20,
+            preferredFacingLeft: nil
         ),
         RoomActivitySpot(
             id: "rug-music",
@@ -56,7 +83,8 @@ final class RoomBehaviorController {
             accessory: .headphones,
             caption: "Listening to music",
             minDwellSeconds: 14,
-            maxDwellSeconds: 24
+            maxDwellSeconds: 24,
+            preferredFacingLeft: false
         ),
         RoomActivitySpot(
             id: "window-moon",
@@ -66,7 +94,8 @@ final class RoomBehaviorController {
             accessory: .none,
             caption: "Watching the moon",
             minDwellSeconds: 11,
-            maxDwellSeconds: 19
+            maxDwellSeconds: 19,
+            preferredFacingLeft: nil
         ),
         RoomActivitySpot(
             id: "shelves-browse",
@@ -76,7 +105,8 @@ final class RoomBehaviorController {
             accessory: .none,
             caption: "Looking at the shelves",
             minDwellSeconds: 10,
-            maxDwellSeconds: 17
+            maxDwellSeconds: 17,
+            preferredFacingLeft: nil
         ),
         RoomActivitySpot(
             id: "chair-read",
@@ -86,7 +116,8 @@ final class RoomBehaviorController {
             accessory: .none,
             caption: "Reading by the lamp",
             minDwellSeconds: 16,
-            maxDwellSeconds: 26
+            maxDwellSeconds: 26,
+            preferredFacingLeft: false
         ),
         RoomActivitySpot(
             id: "chair-nap",
@@ -96,7 +127,8 @@ final class RoomBehaviorController {
             accessory: .none,
             caption: "Dozing by the lamp",
             minDwellSeconds: 16,
-            maxDwellSeconds: 24
+            maxDwellSeconds: 24,
+            preferredFacingLeft: false
         ),
         RoomActivitySpot(
             id: "desk-check",
@@ -106,7 +138,8 @@ final class RoomBehaviorController {
             accessory: .none,
             caption: "Checking her desk",
             minDwellSeconds: 12,
-            maxDwellSeconds: 19
+            maxDwellSeconds: 19,
+            preferredFacingLeft: nil
         ),
     ]
 
@@ -118,20 +151,27 @@ final class RoomBehaviorController {
 
     func stop() {
         isStarted = false
+        let current = resolvedMovement(at: .now).position
         behaviorTask?.cancel()
-        walkTask?.cancel()
+        walkCompletionTask?.cancel()
         blinkTask?.cancel()
         behaviorTask = nil
-        walkTask = nil
+        walkCompletionTask = nil
         blinkTask = nil
-        walkPhase = 0
+        staticPosition = current
+        isWalking = false
         isBlinking = false
     }
 
     func updateReduceMotion(_ reduceMotion: Bool) {
         guard isStarted else { return }
         if reduceMotion {
-            walkPhase = 0
+            if isWalking {
+                staticPosition = walkTargetPosition
+                isWalking = false
+                walkCompletionTask?.cancel()
+                walkCompletionTask = nil
+            }
             isBlinking = false
             blinkTask?.cancel()
             blinkTask = nil
@@ -165,6 +205,7 @@ final class RoomBehaviorController {
             arrivalExpression: expression == .asleep ? .sleepy : expression,
             arrivalAccessory: accessory,
             arrivalCaption: "Hanging out",
+            arrivalFacingLeft: nil,
             reduceMotion: reduceMotion
         )
     }
@@ -176,9 +217,6 @@ final class RoomBehaviorController {
         reduceMotion: Bool
     ) {
         manualPauseUntil = Date().addingTimeInterval(24)
-        self.pose = pose
-        self.expression = expression
-        self.accessory = accessory
 
         let targetSpot: RoomActivitySpot? = switch pose {
         case .reading: spots.first { $0.id == "chair-read" }
@@ -189,15 +227,70 @@ final class RoomBehaviorController {
 
         if let targetSpot {
             lastSpotID = targetSpot.id
-            activityCaption = targetSpot.caption
-            movePositionSmoothly(to: targetSpot.point, reduceMotion: reduceMotion)
+            performWalk(
+                to: targetSpot.point,
+                arrivalPose: pose,
+                arrivalExpression: expression,
+                arrivalAccessory: accessory,
+                arrivalCaption: targetSpot.caption,
+                arrivalFacingLeft: targetSpot.preferredFacingLeft,
+                reduceMotion: reduceMotion
+            )
+        } else if pose == .walking {
+            let next = pickNextSpot()
+            lastSpotID = next.id
+            performWalk(
+                to: next.point,
+                arrivalPose: .standing,
+                arrivalExpression: expression,
+                arrivalAccessory: accessory,
+                arrivalCaption: "Strolling around",
+                arrivalFacingLeft: nil,
+                reduceMotion: reduceMotion
+            )
         } else {
-            activityCaption = pose == .walking ? "Strolling around" : "Hanging out"
-            if pose == .walking && !reduceMotion {
-                startStrideLoop()
-            } else {
-                walkTask?.cancel()
-                walkPhase = 0
+            self.pose = pose
+            self.expression = expression
+            self.accessory = accessory
+            activityCaption = "Hanging out"
+            if isWalking {
+                staticPosition = resolvedMovement(at: .now).position
+                isWalking = false
+                walkCompletionTask?.cancel()
+                walkCompletionTask = nil
+            }
+        }
+    }
+
+    /// Gently mirrors live on-phone island state (e.g. timer or charging) when user hasn't
+    /// recently overridden Nyx manually.
+    func syncFromIslandState(_ state: NyxIslandState, reduceMotion: Bool) {
+        if let pauseUntil = manualPauseUntil, Date() < pauseUntil {
+            return
+        }
+        switch state {
+        case .timer:
+            accessory = .clock
+            if !isWalking {
+                expression = .focused
+                activityCaption = "Watching your timer"
+            }
+        case .charging:
+            if let napSpot = spots.first(where: { $0.id == "chair-nap" }), lastSpotID != napSpot.id {
+                lastSpotID = napSpot.id
+                performWalk(
+                    to: napSpot.point,
+                    arrivalPose: .sleeping,
+                    arrivalExpression: .asleep,
+                    arrivalAccessory: .none,
+                    arrivalCaption: "Asleep on the charger",
+                    arrivalFacingLeft: napSpot.preferredFacingLeft,
+                    reduceMotion: reduceMotion
+                )
+            }
+        case .idle, .music, .printDone, .nasTrouble:
+            if accessory == .clock {
+                accessory = .none
             }
         }
     }
@@ -231,6 +324,7 @@ final class RoomBehaviorController {
                         arrivalExpression: next.expression,
                         arrivalAccessory: next.accessory,
                         arrivalCaption: next.caption,
+                        arrivalFacingLeft: next.preferredFacingLeft,
                         reduceMotion: reduceMotion
                     )
                     let dwell = Double.random(in: next.minDwellSeconds...next.maxDwellSeconds)
@@ -262,81 +356,91 @@ final class RoomBehaviorController {
         return options.randomElement() ?? spots[0]
     }
 
-    private func performWalk(
+    /// Starts a walk from her exact live interpolated position so mid-walk retargeting never jumps.
+    func performWalk(
         to target: CGPoint,
         arrivalPose: NyxPose,
         arrivalExpression: NyxExpression,
         arrivalAccessory: NyxAccessory,
         arrivalCaption: String,
-        reduceMotion: Bool
+        arrivalFacingLeft: Bool?,
+        reduceMotion: Bool,
+        now: Date = .now
     ) {
-        walkTask?.cancel()
-        let dx = target.x - position.x
-        let dy = target.y - position.y
+        let current = resolvedMovement(at: now).position
+        walkCompletionTask?.cancel()
+        walkCompletionTask = nil
+
+        let dx = target.x - current.x
+        let dy = target.y - current.y
         let distance = hypot(dx, dy)
 
-        if distance < 0.025 {
+        if distance < 0.02 {
+            staticPosition = target
+            isWalking = false
             pose = arrivalPose
             expression = arrivalExpression
             accessory = arrivalAccessory
             activityCaption = arrivalCaption
-            walkPhase = 0
+            if let arrivalFacingLeft {
+                facingLeft = arrivalFacingLeft
+            }
             return
         }
 
-        facingLeft = dx < -0.02
-        activityCaption = "Strolling around"
+        // Only flip when movement has meaningful horizontal component.
+        if abs(dx) > 0.025 {
+            facingLeft = dx < 0
+        }
 
         if reduceMotion {
-            position = target
+            staticPosition = target
+            isWalking = false
             pose = arrivalPose
             expression = arrivalExpression
             accessory = arrivalAccessory
             activityCaption = arrivalCaption
-            walkPhase = 0
+            if let arrivalFacingLeft {
+                facingLeft = arrivalFacingLeft
+            }
             return
         }
 
-        let duration = min(max(Double(distance) * 3.0, 0.9), 2.1)
+        let duration = min(max(Double(distance) * 3.1, 0.85), 2.15)
+        walkStartPosition = current
+        walkTargetPosition = target
+        walkStartTime = now
+        walkDuration = duration
+        staticPosition = current
+        isWalking = true
+
         pose = .walking
         expression = arrivalExpression == .asleep ? .sleepy : arrivalExpression
-        startStrideLoop()
+        activityCaption = "Strolling around"
 
-        withAnimation(.easeInOut(duration: duration)) {
-            position = target
-        }
-
-        walkTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .milliseconds(Int(duration * 1000)))
+        walkCompletionTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(Int(duration * 1000) + 16))
             guard !Task.isCancelled, let self else { return }
-            withAnimation(.easeOut(duration: 0.22)) {
-                self.walkPhase = 0
+            self.staticPosition = target
+            self.isWalking = false
+            if let arrivalFacingLeft {
+                self.facingLeft = arrivalFacingLeft
             }
-            self.facingLeft = false
             self.pose = arrivalPose
             self.expression = arrivalExpression
             self.accessory = arrivalAccessory
             self.activityCaption = arrivalCaption
+            self.walkCompletionTask = nil
         }
     }
 
-    private func movePositionSmoothly(to target: CGPoint, reduceMotion: Bool) {
-        walkTask?.cancel()
-        walkPhase = 0
-        facingLeft = (target.x - position.x) < -0.02
-        if reduceMotion {
-            position = target
-        } else {
-            withAnimation(.easeInOut(duration: 0.75)) {
-                position = target
-            }
-        }
-    }
-
-    private func startStrideLoop() {
-        walkPhase = -1
-        withAnimation(.easeInOut(duration: 0.38).repeatForever(autoreverses: true)) {
-            walkPhase = 1
-        }
+    /// Exposed for unit testing smooth deterministic movement math.
+    func beginWalkForTesting(from start: CGPoint, to target: CGPoint, startTime: Date, duration: TimeInterval) {
+        staticPosition = start
+        walkStartPosition = start
+        walkTargetPosition = target
+        walkStartTime = startTime
+        walkDuration = duration
+        isWalking = true
     }
 }

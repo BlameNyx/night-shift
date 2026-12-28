@@ -214,4 +214,20 @@ public enum NyxIslandState: String, Codable, Hashable, Sendable, CaseIterable, I
 
     public var portraitAssetName: String { "NyxPortrait_\(rawValue)" }
     public var compactPortraitAssetName: String { "NyxCompact_\(rawValue)" }
+
+    /// Priority when several states happen at once (higher wins).
+    public var priority: Int {
+        switch self {
+        case .nasTrouble: 6
+        case .printDone: 5
+        case .timer: 4
+        case .music: 3
+        case .charging: 2
+        case .idle: 1
+        }
+    }
+
+    public static func highestPriority(_ states: [NyxIslandState]) -> NyxIslandState {
+        states.max(by: { $0.priority < $1.priority }) ?? .idle
+    }
 }

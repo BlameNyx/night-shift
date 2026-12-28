@@ -1,51 +1,54 @@
 import ActivityKit
+import AppIntents
 import SwiftUI
 import WidgetKit
 
 struct NightShiftLiveActivity: Widget {
     private let goldAccent = Color(red: 1.000, green: 0.890, blue: 0.490)    // #ffe37d
     private let cardTint = Color(red: 0.055, green: 0.043, blue: 0.094)      // #0e0b18
+    private let darkPill = Color(red: 0.149, green: 0.133, blue: 0.227)      // #26223a
+    private let darkInk = Color(red: 0.090, green: 0.071, blue: 0.145)
 
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: NightShiftAttributes.self) { context in
             // Lock Screen / Banner card (kept well under Apple's 160pt height limit)
-            HStack(spacing: 14) {
-                Image(context.state.state.portraitAssetName)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 60, height: 60)
-                    .background(Color.black)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(Color(red: 0.56, green: 0.48, blue: 0.86).opacity(0.28), lineWidth: 1)
-                    )
-                    .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 14) {
+                    Image(context.state.state.portraitAssetName)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 60, height: 60)
+                        .background(Color.black)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .stroke(Color(red: 0.56, green: 0.48, blue: 0.86).opacity(0.28), lineWidth: 1)
+                        )
+                        .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(context.state.title)
-                        .font(.headline.weight(.bold))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                    Text(context.state.line)
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.76))
-                        .lineLimit(2)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(context.state.title)
+                            .font(.headline.weight(.bold))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                        Text(context.state.line)
+                            .font(.subheadline)
+                            .foregroundStyle(.white.opacity(0.76))
+                            .lineLimit(2)
+                    }
+
+                    Spacer(minLength: 8)
+
+                    trailingReadout(context.state, font: .subheadline.weight(.bold).monospacedDigit(), maxWidth: 68)
                 }
 
-                Spacer(minLength: 8)
-
-                Text(context.state.trailingText)
-                    .font(.subheadline.weight(.bold).monospacedDigit())
-                    .foregroundStyle(goldAccent)
-                    .lineLimit(1)
+                actionRow(for: context.state)
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.vertical, 10)
             .activityBackgroundTint(cardTint)
             .activitySystemActionForegroundColor(goldAccent)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(context.state.title), \(context.state.line), \(context.state.trailingText)")
+            .accessibilityElement(children: .contain)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -67,34 +70,18 @@ struct NightShiftLiveActivity: Widget {
                             .lineLimit(1)
                         Text(context.state.line)
                             .font(.caption)
-                            .foregroundStyle(.white.opacity(0.75))
+                            .foregroundStyle(.white.opacity(0.78))
                             .lineLimit(2)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text(context.state.trailingText)
-                        .font(.caption.weight(.bold).monospacedDigit())
-                        .foregroundStyle(goldAccent)
+                    trailingReadout(context.state, font: .caption.weight(.bold).monospacedDigit(), maxWidth: 64)
                         .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    HStack(spacing: 8) {
-                        Text(context.state.state.displayName)
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(Color(red: 0.09, green: 0.07, blue: 0.14))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(goldAccent)
-                            .clipShape(Capsule())
-
-                        Text("Step 2 look preview")
-                            .font(.caption2)
-                            .foregroundStyle(.white.opacity(0.6))
-
-                        Spacer()
-                    }
-                    .padding(.top, 4)
+                    actionRow(for: context.state)
+                        .padding(.top, 4)
                 }
             } compactLeading: {
                 Image(context.state.state.compactPortraitAssetName)
@@ -104,10 +91,7 @@ struct NightShiftLiveActivity: Widget {
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .accessibilityLabel("Nyx")
             } compactTrailing: {
-                Text(context.state.trailingText)
-                    .font(.caption2.weight(.bold).monospacedDigit())
-                    .foregroundStyle(goldAccent)
-                    .lineLimit(1)
+                trailingReadout(context.state, font: .caption2.weight(.bold).monospacedDigit(), maxWidth: 54)
             } minimal: {
                 Image(context.state.state.compactPortraitAssetName)
                     .resizable()
@@ -115,6 +99,121 @@ struct NightShiftLiveActivity: Widget {
                     .frame(width: 30, height: 30)
                     .clipShape(Circle())
                     .accessibilityLabel("Nyx")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func trailingReadout(
+        _ state: NightShiftAttributes.ContentState,
+        font: Font,
+        maxWidth: CGFloat
+    ) -> some View {
+        if state.state == .timer,
+           let start = state.timerStartDate,
+           let end = state.timerEndDate,
+           end > start {
+            Text(timerInterval: start...end, countsDown: true)
+                .font(font)
+                .foregroundStyle(goldAccent)
+                .multilineTextAlignment(.trailing)
+                .lineLimit(1)
+                .frame(maxWidth: maxWidth, alignment: .trailing)
+                .accessibilityLabel("Timer countdown")
+        } else {
+            Text(state.trailingText)
+                .font(font)
+                .foregroundStyle(goldAccent)
+                .lineLimit(1)
+                .frame(maxWidth: maxWidth, alignment: .trailing)
+        }
+    }
+
+    @ViewBuilder
+    private func actionRow(for state: NightShiftAttributes.ContentState) -> some View {
+        switch state.state {
+        case .timer:
+            HStack(spacing: 8) {
+                Button(intent: StopNyxTimerIntent()) {
+                    Text("Stop")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 7)
+                        .background(darkPill)
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Stop Nyx timer")
+
+                Button(intent: ExtendNyxTimerIntent()) {
+                    Text("+5 min")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(darkInk)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 7)
+                        .background(goldAccent)
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Add 5 minutes to Nyx timer")
+            }
+
+        case .charging:
+            Button(intent: AcknowledgeChargingIntent()) {
+                Text("Let her sleep")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 7)
+                    .background(darkPill)
+                    .clipShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Let Nyx sleep while charging")
+
+        case .idle:
+            HStack(spacing: 8) {
+                Button(intent: StartNyxTimerIntent(minutes: 15)) {
+                    Text("15m timer")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(darkInk)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 7)
+                        .background(goldAccent)
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Start 15 minute Nyx timer")
+
+                Button(intent: StartOrRefreshNightShiftIntent()) {
+                    Text("Refresh")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 7)
+                        .background(darkPill)
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Refresh Nyx in the Dynamic Island")
+            }
+
+        case .music, .printDone, .nasTrouble:
+            HStack(spacing: 6) {
+                Text(state.state.displayName)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(darkInk)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(goldAccent)
+                    .clipShape(Capsule())
+
+                Text("Not connected yet (Step 7)")
+                    .font(.caption2)
+                    .foregroundStyle(.white.opacity(0.65))
+
+                Spacer()
             }
         }
     }

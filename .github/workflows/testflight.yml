@@ -34,16 +34,105 @@ jobs:
           fi
           xcodebuild -version
 
-      - name: Prepare signing key and ExportOptions.plist
+      - name: Prepare signing key, ExportOptions.plist, and verify API key
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
         run: |
           umask 077
-          key_path="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
-          printf '%s\n' "$ASC_PRIVATE_KEY" > "$key_path"
+          CLEAN_TEAM_ID="$(printf '%s' "$APPLE_TEAM_ID" | tr -d '[:space:]')"
+          CLEAN_KEY_ID="$(printf '%s' "$ASC_KEY_ID" | tr -d '[:space:]')"
+          CLEAN_ISSUER_ID="$(printf '%s' "$ASC_ISSUER_ID" | tr -d '[:space:]')"
+
+          echo "Secret length checks (expected: Team=10, Key=10, Issuer=36):"
+          echo "  APPLE_TEAM_ID length: ${#CLEAN_TEAM_ID}"
+          echo "  ASC_KEY_ID length: ${#CLEAN_KEY_ID}"
+          echo "  ASC_ISSUER_ID length: ${#CLEAN_ISSUER_ID}"
+
+          key_path="$RUNNER_TEMP/AuthKey_${CLEAN_KEY_ID}.p8"
+          printf '%s\n' "$ASC_PRIVATE_KEY" | tr -d '\r' > "$key_path"
           chmod 600 "$key_path"
+
+          first_line="$(head -n 1 "$key_path" | tr -d '[:space:]')"
+          if [ "$first_line" = "-----BEGINPRIVATEKEY-----" ]; then
+            echo "  ASC_PRIVATE_KEY header: ok"
+          else
+            echo "  ASC_PRIVATE_KEY header: unexpected"
+          fi
+
+          if openssl pkey -in "$key_path" -noout >/dev/null 2>&1; then
+            echo "  ASC_PRIVATE_KEY PEM parse: valid"
+          else
+            echo "::error::ASC_PRIVATE_KEY is not a valid PEM private key"
+            exit 1
+          fi
+
+          echo "Checking App Store Connect API authentication..."
+          KEY_PATH="$key_path" KEY_ID="$CLEAN_KEY_ID" ISSUER_ID="$CLEAN_ISSUER_ID" python3 - <<'EOF'
+          import base64, json, os, subprocess, sys, time, urllib.error, urllib.request
+
+          def b64url(data: bytes) -> str:
+              return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+          def der_to_raw_rs(der: bytes) -> bytes:
+              if len(der) < 8 or der[0] != 0x30:
+                  raise ValueError("Unexpected DER sequence header")
+              idx = 2 if der[1] < 0x80 else 2 + (der[1] & 0x7F)
+              if der[idx] != 0x02:
+                  raise ValueError("Expected INTEGER for r")
+              r_len = der[idx + 1]
+              r = int.from_bytes(der[idx + 2 : idx + 2 + r_len], "big")
+              idx = idx + 2 + r_len
+              if der[idx] != 0x02:
+                  raise ValueError("Expected INTEGER for s")
+              s_len = der[idx + 1]
+              s = int.from_bytes(der[idx + 2 : idx + 2 + s_len], "big")
+              return r.to_bytes(32, "big") + s.to_bytes(32, "big")
+
+          header = {"alg": "ES256", "kid": os.environ["KEY_ID"], "typ": "JWT"}
+          now = int(time.time())
+          payload = {
+              "iss": os.environ["ISSUER_ID"],
+              "iat": now,
+              "exp": now + 300,
+              "aud": "appstoreconnect-v1",
+          }
+          signing_input = (
+              b64url(json.dumps(header, separators=(",", ":")).encode())
+              + "."
+              + b64url(json.dumps(payload, separators=(",", ":")).encode())
+          )
+          der_sig = subprocess.check_output(
+              ["openssl", "dgst", "-sha256", "-sign", os.environ["KEY_PATH"]],
+              input=signing_input.encode("ascii"),
+          )
+          token = signing_input + "." + b64url(der_to_raw_rs(der_sig))
+
+          req = urllib.request.Request(
+              "https://api.appstoreconnect.apple.com/v1/apps?limit=1",
+              headers={"Authorization": f"Bearer {token}"},
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  print(f"App Store Connect API HTTP status: {resp.status}")
+                  if resp.status != 200:
+                      sys.exit(1)
+          except urllib.error.HTTPError as e:
+              print(f"::error::App Store Connect API HTTP status: {e.code}")
+              try:
+                  body = json.loads(e.read().decode("utf-8", errors="replace"))
+                  errors = body.get("errors") or []
+                  if errors:
+                      err = errors[0]
+                      print(f"  code: {err.get('code', 'unknown')}")
+                      print(f"  title: {err.get('title', 'unknown')}")
+                      print(f"  detail: {err.get('detail', 'none')}")
+              except Exception:
+                  pass
+              sys.exit(1)
+          EOF
 
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
@@ -57,45 +146,46 @@ jobs:
           	<key>signingStyle</key>
           	<string>automatic</string>
           	<key>teamID</key>
-          	<string>${APPLE_TEAM_ID}</string>
+          	<string>${CLEAN_TEAM_ID}</string>
           	<key>uploadSymbols</key>
           	<true/>
           </dict>
           </plist>
           EOF
 
-      - name: Archive with automatic cloud signing
+      - name: Archive (ad-hoc, signed on export)
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
+          CLEAN_TEAM_ID="$(printf '%s' "$APPLE_TEAM_ID" | tr -d '[:space:]')"
           xcodebuild archive \
             -project NightShift.xcodeproj \
             -scheme NightShift \
             -configuration Release \
             -destination "generic/platform=iOS" \
             -archivePath "$RUNNER_TEMP/NightShift.xcarchive" \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            DEVELOPMENT_TEAM="$CLEAN_TEAM_ID" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="-" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            CODE_SIGNING_REQUIRED=NO
 
       - name: Export and upload to TestFlight
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
+          CLEAN_KEY_ID="$(printf '%s' "$ASC_KEY_ID" | tr -d '[:space:]')"
+          CLEAN_ISSUER_ID="$(printf '%s' "$ASC_ISSUER_ID" | tr -d '[:space:]')"
           xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/NightShift.xcarchive" \
             -exportPath "$RUNNER_TEMP/export" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
             -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey_${CLEAN_KEY_ID}.p8" \
+            -authenticationKeyID "$CLEAN_KEY_ID" \
+            -authenticationKeyIssuerID "$CLEAN_ISSUER_ID"
 
       - name: Clean up temporary signing files
         if: always()

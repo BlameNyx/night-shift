@@ -153,11 +153,15 @@ jobs:
           </plist>
           EOF
 
-      - name: Archive (ad-hoc, signed on export)
+      - name: Archive with automatic cloud signing
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           CLEAN_TEAM_ID="$(printf '%s' "$APPLE_TEAM_ID" | tr -d '[:space:]')"
+          CLEAN_KEY_ID="$(printf '%s' "$ASC_KEY_ID" | tr -d '[:space:]')"
+          CLEAN_ISSUER_ID="$(printf '%s' "$ASC_ISSUER_ID" | tr -d '[:space:]')"
           xcodebuild archive \
             -project NightShift.xcodeproj \
             -scheme NightShift \
@@ -166,10 +170,10 @@ jobs:
             -archivePath "$RUNNER_TEMP/NightShift.xcarchive" \
             DEVELOPMENT_TEAM="$CLEAN_TEAM_ID" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            CODE_SIGN_STYLE=Manual \
-            CODE_SIGN_IDENTITY="-" \
-            PROVISIONING_PROFILE_SPECIFIER="" \
-            CODE_SIGNING_REQUIRED=NO
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey_${CLEAN_KEY_ID}.p8" \
+            -authenticationKeyID "$CLEAN_KEY_ID" \
+            -authenticationKeyIssuerID "$CLEAN_ISSUER_ID"
 
       - name: Export and upload to TestFlight
         env:

@@ -3,16 +3,16 @@ import Foundation
 
 public struct NightShiftAttributes: ActivityAttributes, Sendable {
     public struct ContentState: Codable, Hashable, Sendable {
-        public var status: String
+        public var word: String
 
-        public init(status: String) {
-            self.status = status
+        public init(word: String) {
+            self.word = word
         }
     }
 
-    public var title: String
+    public var label: String
 
-    public init(title: String = "Night Shift") {
-        self.title = title
+    public init(label: String = "Night Shift") {
+        self.label = label
     }
 }

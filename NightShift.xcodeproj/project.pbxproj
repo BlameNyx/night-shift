@@ -13,6 +13,7 @@
 		E00000000000000000000004 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000012 /* ContentView.swift */; };
 		E00000000000000000000005 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000013 /* Assets.xcassets */; };
 		E00000000000000000000006 /* NightShiftWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C00000000000000000000002 /* NightShiftWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		E00000000000000000000007 /* LiveActivityPushManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000016 /* LiveActivityPushManager.swift */; };
 		E00000000000000000000011 /* NightShiftConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000001 /* NightShiftConstants.swift */; };
 		E00000000000000000000012 /* NightShiftAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000002 /* NightShiftAttributes.swift */; };
 		E00000000000000000000013 /* NightShiftWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000021 /* NightShiftWidgetBundle.swift */; };
@@ -62,6 +63,7 @@
 		D00000000000000000000013 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D00000000000000000000014 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		D00000000000000000000015 /* NightShift.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NightShift.entitlements; sourceTree = "<group>"; };
+		D00000000000000000000016 /* LiveActivityPushManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityPushManager.swift; sourceTree = "<group>"; };
 		D00000000000000000000021 /* NightShiftWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightShiftWidgetBundle.swift; sourceTree = "<group>"; };
 		D00000000000000000000022 /* NightShiftLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightShiftLiveActivity.swift; sourceTree = "<group>"; };
 		D00000000000000000000023 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -129,6 +131,7 @@
 			children = (
 				D00000000000000000000011 /* NightShiftApp.swift */,
 				D00000000000000000000012 /* ContentView.swift */,
+				D00000000000000000000016 /* LiveActivityPushManager.swift */,
 				D00000000000000000000013 /* Assets.xcassets */,
 				D00000000000000000000014 /* Info.plist */,
 				D00000000000000000000015 /* NightShift.entitlements */,
@@ -288,6 +291,7 @@
 				E00000000000000000000002 /* NightShiftAttributes.swift in Sources */,
 				E00000000000000000000003 /* NightShiftApp.swift in Sources */,
 				E00000000000000000000004 /* ContentView.swift in Sources */,
+				E00000000000000000000007 /* LiveActivityPushManager.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: xcode-27
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version and select simulator
+        run: |
+          xcodebuild -version
+          python3 - <<'EOF'
+          import json, os, re, subprocess
+
+          raw = subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"])
+          data = json.loads(raw)
+
+          candidates = []
+          for runtime, devices in data.get("devices", {}).items():
+              if "iOS" not in runtime:
+                  continue
+              nums = tuple(int(n) for n in re.findall(r"\d+", runtime))
+              for dev in devices:
+                  if not dev.get("isAvailable", False):
+                      continue
+                  name = dev.get("name", "")
+                  if "iPhone" not in name:
+                      continue
+                  if "Pro Max" in name:
+                      tier = 3
+                  elif "Pro" in name:
+                      tier = 2
+                  else:
+                      tier = 1
+                  candidates.append((nums, tier, name, dev["udid"]))
+
+          if not candidates:
+              raise SystemExit("No available iPhone simulator found")
+
+          candidates.sort(reverse=True)
+          nums, tier, name, udid = candidates[0]
+          print(f"Selected simulator: {name} ({udid}) runtime={nums}")
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              env.write(f"SIM_ID={udid}\n")
+          EOF
+
+      - name: Build and run simulator unit tests
+        run: |
+          xcodebuild test \
+            -project NightShift.xcodeproj \
+            -scheme NightShift \
+            -destination "platform=iOS Simulator,id=$SIM_ID" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build Release for generic iOS device (unsigned)
+        run: |
+          xcodebuild build \
+            -project NightShift.xcodeproj \
+            -scheme NightShift \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build/DerivedDataDevice \
+            CODE_SIGNING_ALLOWED=NO

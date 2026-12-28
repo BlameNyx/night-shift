@@ -37,73 +37,64 @@ struct IslandPreviewGalleryView: View {
         }
     }
 
-    // MARK: - Compact & Minimal (~32pt head-only)
+    // MARK: - Compact & Minimal (34pt closed-island head portraits)
 
     private var compactSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Compact & Minimal (~32 pt)")
+            Text("Compact & Minimal (Closed Island)")
                 .font(.headline)
                 .foregroundStyle(.white)
                 .accessibilityAddTraits(.isHeader)
 
-            Text("Fine details (choker, eyebrows, drawstrings) drop at this size so her face fills the island clearly.")
+            Text("Tight-cropped shaded portraits fill the closed Dynamic Island pill cleanly on pure black.")
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.68))
 
             HStack(spacing: 14) {
-                // Compact Dynamic Island pill
                 HStack(spacing: 10) {
-                    NyxView(
-                        expression: .vibing,
-                        accessory: .headphones,
-                        hoodieColor: hoodieColor,
-                        detailLevel: .compact
-                    )
-                    .frame(width: 32, height: 32)
+                    Image(NyxIslandState.music.compactPortraitAssetName)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 34, height: 34)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
 
-                    Spacer(minLength: 28)
+                    Spacer(minLength: 24)
 
                     Text("03:12")
                         .font(.caption.weight(.bold).monospacedDigit())
                         .foregroundStyle(goldPill)
                 }
-                .padding(.horizontal, 10)
+                .padding(.horizontal, 8)
                 .frame(width: 170, height: 37)
                 .background(cardBlack)
                 .clipShape(Capsule())
 
-                // Minimal Dynamic Island circle
                 ZStack {
                     Circle()
                         .fill(cardBlack)
                         .frame(width: 37, height: 37)
-                    NyxView(
-                        expression: .sleepy,
-                        accessory: .none,
-                        hoodieColor: hoodieColor,
-                        detailLevel: .compact
-                    )
-                    .frame(width: 28, height: 28)
+                    Image(NyxIslandState.idle.compactPortraitAssetName)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 30, height: 30)
+                        .clipShape(Circle())
                 }
 
                 Spacer()
             }
 
-            // Compact head row across all 6 states
             HStack(spacing: 10) {
                 ForEach(NyxIslandState.allCases) { state in
                     VStack(spacing: 4) {
                         ZStack {
                             Circle()
                                 .fill(cardBlack)
-                                .frame(width: 36, height: 36)
-                            NyxView(
-                                expression: state.expression,
-                                accessory: state.accessory,
-                                hoodieColor: hoodieColor,
-                                detailLevel: .compact
-                            )
-                            .frame(width: 30, height: 30)
+                                .frame(width: 38, height: 38)
+                            Image(state.compactPortraitAssetName)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 32, height: 32)
+                                .clipShape(Circle())
                         }
                         Text(state.displayName)
                             .font(.system(size: 9, weight: .medium))
@@ -138,15 +129,12 @@ struct IslandPreviewGalleryView: View {
     private func expandedCard(for state: NyxIslandState) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 14) {
-                NyxView(
-                    expression: state.expression,
-                    accessory: state.accessory,
-                    hoodieColor: hoodieColor,
-                    detailLevel: .medium
-                )
-                .frame(width: 58, height: 58)
-                .background(Color(red: 0.16, green: 0.13, blue: 0.25))
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                Image(state.portraitAssetName)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 60, height: 60)
+                    .background(cardBlack)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(state.previewTitle)
@@ -165,7 +153,6 @@ struct IslandPreviewGalleryView: View {
                     .foregroundStyle(goldPill)
             }
 
-            // Look-preview buttons (matching mockup pills; actions arrive in Steps 3 & 7)
             HStack(spacing: 8) {
                 ForEach(Array(state.previewButtonLabels.enumerated()), id: \.offset) { idx, label in
                     Text(label)
@@ -195,7 +182,7 @@ struct IslandPreviewGalleryView: View {
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
     }
 
-    // MARK: - Lock Screen Card (<= 160pt Apple limit)
+    // MARK: - Lock Screen Card (under 160pt Apple limit)
 
     private var lockScreenSection: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -205,35 +192,36 @@ struct IslandPreviewGalleryView: View {
                 .accessibilityAddTraits(.isHeader)
 
             HStack(spacing: 14) {
-                NyxView(
-                    expression: .sleepy,
-                    accessory: .none,
-                    hoodieColor: hoodieColor,
-                    detailLevel: .medium
-                )
-                .frame(width: 58, height: 58)
-                .background(Color(red: 0.16, green: 0.13, blue: 0.25))
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                Image(NyxIslandState.charging.portraitAssetName)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 60, height: 60)
+                    .background(cardBlack)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Night Shift")
                         .font(.headline.weight(.bold))
                         .foregroundStyle(.white)
-                    Text("Sleepy and content")
+                    Text("Asleep on the charger")
                         .font(.subheadline)
                         .foregroundStyle(.white.opacity(0.75))
                 }
 
                 Spacer()
 
-                Text("··")
+                Text("--%")
                     .font(.subheadline.weight(.bold).monospacedDigit())
                     .foregroundStyle(goldPill)
             }
             .padding(16)
             .frame(maxHeight: 150)
-            .background(Color(red: 0.075, green: 0.059, blue: 0.125))
+            .background(Color(red: 0.055, green: 0.043, blue: 0.094))
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .stroke(Color(red: 0.56, green: 0.48, blue: 0.86).opacity(0.28), lineWidth: 1)
+            )
         }
     }
 }

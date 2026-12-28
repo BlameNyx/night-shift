@@ -56,6 +56,13 @@ final class NightShiftTests: XCTestCase {
         XCTAssertGreaterThan(vp.height, NyxViewport.full.height)
     }
 
+    func testAllIslandStatesHavePortraitAssetNames() {
+        for state in NyxIslandState.allCases {
+            XCTAssertFalse(state.portraitAssetName.isEmpty)
+            XCTAssertFalse(state.compactPortraitAssetName.isEmpty)
+        }
+    }
+
     func testLiveActivityAttributesCodable() throws {
         let raw = Data("{\"label\":\"Night Shift\"}".utf8)
         let decoded = try JSONDecoder().decode(NightShiftAttributes.self, from: raw)

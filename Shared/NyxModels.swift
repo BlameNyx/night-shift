@@ -211,4 +211,7 @@ public enum NyxIslandState: String, Codable, Hashable, Sendable, CaseIterable, I
         case .nasTrouble: ["Restart it", "See why"]
         }
     }
+
+    public var portraitAssetName: String { "NyxPortrait_\(rawValue)" }
+    public var compactPortraitAssetName: String { "NyxCompact_\(rawValue)" }
 }

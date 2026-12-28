@@ -19,6 +19,8 @@
 		E0000000000000000000000A /* NyxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000005 /* NyxView.swift */; };
 		E0000000000000000000000B /* RoomSceneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000017 /* RoomSceneView.swift */; };
 		E0000000000000000000000C /* IslandPreviewGalleryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000018 /* IslandPreviewGalleryView.swift */; };
+		E0000000000000000000000D /* RoomBehaviorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000019 /* RoomBehaviorController.swift */; };
+		E0000000000000000000000E /* SharedAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000006 /* SharedAssets.xcassets */; };
 		E00000000000000000000011 /* NightShiftConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000001 /* NightShiftConstants.swift */; };
 		E00000000000000000000012 /* NightShiftAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000002 /* NightShiftAttributes.swift */; };
 		E00000000000000000000013 /* NightShiftWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000021 /* NightShiftWidgetBundle.swift */; };
@@ -26,6 +28,7 @@
 		E00000000000000000000015 /* NyxModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000003 /* NyxModels.swift */; };
 		E00000000000000000000016 /* NyxShapes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000004 /* NyxShapes.swift */; };
 		E00000000000000000000017 /* NyxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000005 /* NyxView.swift */; };
+		E00000000000000000000018 /* SharedAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000006 /* SharedAssets.xcassets */; };
 		E00000000000000000000021 /* NightShiftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000031 /* NightShiftTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -69,6 +72,7 @@
 		D00000000000000000000003 /* NyxModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NyxModels.swift; sourceTree = "<group>"; };
 		D00000000000000000000004 /* NyxShapes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NyxShapes.swift; sourceTree = "<group>"; };
 		D00000000000000000000005 /* NyxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NyxView.swift; sourceTree = "<group>"; };
+		D00000000000000000000006 /* SharedAssets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = SharedAssets.xcassets; sourceTree = "<group>"; };
 		D00000000000000000000011 /* NightShiftApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightShiftApp.swift; sourceTree = "<group>"; };
 		D00000000000000000000012 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		D00000000000000000000013 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -77,6 +81,7 @@
 		D00000000000000000000016 /* LiveActivityPushManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityPushManager.swift; sourceTree = "<group>"; };
 		D00000000000000000000017 /* RoomSceneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomSceneView.swift; sourceTree = "<group>"; };
 		D00000000000000000000018 /* IslandPreviewGalleryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandPreviewGalleryView.swift; sourceTree = "<group>"; };
+		D00000000000000000000019 /* RoomBehaviorController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomBehaviorController.swift; sourceTree = "<group>"; };
 		D00000000000000000000021 /* NightShiftWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightShiftWidgetBundle.swift; sourceTree = "<group>"; };
 		D00000000000000000000022 /* NightShiftLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightShiftLiveActivity.swift; sourceTree = "<group>"; };
 		D00000000000000000000023 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -138,6 +143,7 @@
 				D00000000000000000000003 /* NyxModels.swift */,
 				D00000000000000000000004 /* NyxShapes.swift */,
 				D00000000000000000000005 /* NyxView.swift */,
+				D00000000000000000000006 /* SharedAssets.xcassets */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -150,6 +156,7 @@
 				D00000000000000000000016 /* LiveActivityPushManager.swift */,
 				D00000000000000000000017 /* RoomSceneView.swift */,
 				D00000000000000000000018 /* IslandPreviewGalleryView.swift */,
+				D00000000000000000000019 /* RoomBehaviorController.swift */,
 				D00000000000000000000013 /* Assets.xcassets */,
 				D00000000000000000000014 /* Info.plist */,
 				D00000000000000000000015 /* NightShift.entitlements */,
@@ -281,6 +288,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				E00000000000000000000005 /* Assets.xcassets in Resources */,
+				E0000000000000000000000E /* SharedAssets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -288,6 +296,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E00000000000000000000018 /* SharedAssets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -315,6 +324,7 @@
 				E00000000000000000000007 /* LiveActivityPushManager.swift in Sources */,
 				E0000000000000000000000B /* RoomSceneView.swift in Sources */,
 				E0000000000000000000000C /* IslandPreviewGalleryView.swift in Sources */,
+				E0000000000000000000000D /* RoomBehaviorController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

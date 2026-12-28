@@ -261,20 +261,60 @@ struct DeskPhoneView: View {
 }
 
 /// Ultra-calm candle & desk lamp glow halos (slow single breath, never flashes, off under Reduce Motion).
+/// Mirrors real Home Assistant room lights when the NAS bridge is connected.
 struct RoomAmbientWarmthOverlay: View {
     let imgRect: CGRect
+    let liveLights: NASLightState?
     let reduceMotion: Bool
     @State private var glow = false
 
-    private let warmAmber = Color(red: 1.00, green: 0.82, blue: 0.46)
+    private let defaultWarmAmber = Color(red: 1.00, green: 0.82, blue: 0.46)
+
+    private var isMirroredLightsOff: Bool {
+        guard let liveLights, liveLights.configured else { return false }
+        return !liveLights.isOn
+    }
+
+    private var brightnessFactor: Double {
+        guard let liveLights, liveLights.configured else { return 1.0 }
+        guard liveLights.isOn else { return 0.0 }
+        let pct = Double(liveLights.brightnessPercent ?? 100)
+        return max(0.25, min(1.0, pct / 100.0))
+    }
+
+    private var lampColor: Color {
+        guard let rgb = liveLights?.rgbColor, rgb.count == 3 else {
+            return defaultWarmAmber
+        }
+        return Color(
+            red: Double(rgb[0]) / 255.0,
+            green: Double(rgb[1]) / 255.0,
+            blue: Double(rgb[2]) / 255.0
+        )
+    }
 
     var body: some View {
         ZStack {
-            // Shelf candle halo
+            // Subtle room veil when real lights are turned off (or gentle tint when colored lights are on)
+            if isMirroredLightsOff {
+                Rectangle()
+                    .fill(Color(red: 0.03, green: 0.02, blue: 0.09).opacity(0.46))
+                    .frame(width: imgRect.width, height: imgRect.height)
+                    .position(x: imgRect.midX, y: imgRect.midY)
+                    .animation(.easeInOut(duration: 0.8), value: isMirroredLightsOff)
+            } else if liveLights?.rgbColor != nil {
+                Rectangle()
+                    .fill(lampColor.opacity(0.08 * brightnessFactor))
+                    .frame(width: imgRect.width, height: imgRect.height)
+                    .position(x: imgRect.midX, y: imgRect.midY)
+                    .animation(.easeInOut(duration: 0.8), value: brightnessFactor)
+            }
+
+            // Shelf candle halo (always gently glowing even when lamps are off)
             Circle()
                 .fill(
                     RadialGradient(
-                        colors: [warmAmber.opacity(glow ? 0.34 : 0.20), warmAmber.opacity(0)],
+                        colors: [defaultWarmAmber.opacity(glow ? 0.34 : 0.20), defaultWarmAmber.opacity(0)],
                         center: .center,
                         startRadius: 2,
                         endRadius: imgRect.width * 0.14
@@ -286,21 +326,45 @@ struct RoomAmbientWarmthOverlay: View {
                     y: imgRect.minY + 0.310 * imgRect.height
                 )
 
-            // Desk lamp halo
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [warmAmber.opacity(glow ? 0.24 : 0.14), warmAmber.opacity(0)],
-                        center: .center,
-                        startRadius: 2,
-                        endRadius: imgRect.width * 0.16
+            // Desk lamp halo (mirrors real lights on/off, brightness, and RGB color)
+            if !isMirroredLightsOff {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                lampColor.opacity((glow ? 0.28 : 0.18) * brightnessFactor),
+                                lampColor.opacity(0)
+                            ],
+                            center: .center,
+                            startRadius: 2,
+                            endRadius: imgRect.width * 0.18
+                        )
                     )
-                )
-                .frame(width: imgRect.width * 0.32, height: imgRect.width * 0.32)
-                .position(
-                    x: imgRect.minX + 0.905 * imgRect.width,
-                    y: imgRect.minY + 0.745 * imgRect.height
-                )
+                    .frame(width: imgRect.width * 0.36, height: imgRect.width * 0.36)
+                    .position(
+                        x: imgRect.minX + 0.905 * imgRect.width,
+                        y: imgRect.minY + 0.745 * imgRect.height
+                    )
+
+                // Standing lamp halo near floor chair
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                lampColor.opacity((glow ? 0.22 : 0.14) * brightnessFactor),
+                                lampColor.opacity(0)
+                            ],
+                            center: .center,
+                            startRadius: 2,
+                            endRadius: imgRect.width * 0.20
+                        )
+                    )
+                    .frame(width: imgRect.width * 0.40, height: imgRect.width * 0.40)
+                    .position(
+                        x: imgRect.minX + 0.165 * imgRect.width,
+                        y: imgRect.minY + 0.675 * imgRect.height
+                    )
+            }
         }
         .allowsHitTesting(false)
         .onAppear {
@@ -315,6 +379,68 @@ struct RoomAmbientWarmthOverlay: View {
             } else {
                 withAnimation(.easeInOut(duration: 3.6).repeatForever(autoreverses: true)) {
                     glow = true
+                }
+            }
+        }
+    }
+}
+
+/// Calm atmospheric wisps reflecting the user's real Home Assistant A/C state (`climate.*`).
+struct RoomACOverlay: View {
+    let ac: NASClimateState
+    let imgRect: CGRect
+    let reduceMotion: Bool
+    @State private var drift = false
+
+    private var isHeating: Bool {
+        ac.mode.lowercased() == "heat"
+    }
+
+    private var tintColor: Color {
+        isHeating
+            ? Color(red: 1.00, green: 0.66, blue: 0.36)
+            : Color(red: 0.52, green: 0.88, blue: 1.00)
+    }
+
+    var body: some View {
+        ZStack {
+            if ac.configured && ac.isOn {
+                // Very subtle atmospheric tint
+                LinearGradient(
+                    colors: [tintColor.opacity(0.11), Color.clear],
+                    startPoint: .top,
+                    endPoint: .center
+                )
+                .frame(width: imgRect.width, height: imgRect.height)
+                .position(x: imgRect.midX, y: imgRect.midY)
+
+                // Slow drifting air wisps from upper wall
+                if !reduceMotion {
+                    ForEach(0..<3, id: \.self) { idx in
+                        Capsule()
+                            .fill(tintColor.opacity(drift ? 0.18 : 0.05))
+                            .frame(width: imgRect.width * 0.14, height: 3)
+                            .position(
+                                x: imgRect.minX + (0.46 + CGFloat(idx) * 0.11) * imgRect.width,
+                                y: imgRect.minY + (0.14 + CGFloat(idx) * 0.04) * imgRect.height + (drift ? 28 : 0)
+                            )
+                    }
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 3.4).repeatForever(autoreverses: true)) {
+                drift = true
+            }
+        }
+        .onChange(of: reduceMotion) { _, reduced in
+            if reduced {
+                drift = false
+            } else {
+                withAnimation(.easeInOut(duration: 3.4).repeatForever(autoreverses: true)) {
+                    drift = true
                 }
             }
         }

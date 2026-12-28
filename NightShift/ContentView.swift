@@ -18,6 +18,7 @@ struct ContentView: View {
     @State private var showDiarySheet = false
     @State private var diaryInitialTab: JournalSheetTab = .diary
     @State private var showChatSettings = false
+    @State private var showNASSheet = false
     @State private var activePlaceholder: RoomPlaceholderFeature?
     @State private var showIslandSheet = false
     @State private var showIslandGallery = false
@@ -36,6 +37,7 @@ struct ContentView: View {
                 outfit: selectedOutfit,
                 hoodieColor: selectedHoodie,
                 moonPhase: moonPhase,
+                liveRoomState: manager.nasStatus,
                 showRoomHints: showRoomHints,
                 onSelectHotspot: handleHotspotTap
             )
@@ -100,11 +102,23 @@ struct ContentView: View {
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showIslandSheet) {
-            IslandControlSheetView(manager: manager) {
-                showIslandGallery = true
-            }
+            IslandControlSheetView(
+                manager: manager,
+                onOpenGallery: { showIslandGallery = true },
+                onOpenNAS: { showNASSheet = true }
+            )
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showNASSheet) {
+            NASControlSheetView(manager: manager)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+        .onOpenURL { url in
+            if url.scheme == "nightshift" && url.host == "nas" {
+                showNASSheet = true
+            }
         }
         .sheet(isPresented: $showIslandGallery) {
             IslandPreviewGalleryView(hoodieColor: selectedHoodie) { state in
@@ -155,6 +169,15 @@ struct ContentView: View {
         .onChange(of: manager.activeIslandState) { _, newState in
             if let newState {
                 roomController.syncFromIslandState(newState, reduceMotion: reduceMotion)
+            }
+        }
+        .onChange(of: manager.nasStatus) { _, newStatus in
+            guard let newStatus else { return }
+            let startedNewMusic = roomController.syncFromNASStatus(newStatus, reduceMotion: reduceMotion)
+            if startedNewMusic {
+                NightJournalStore.shared.recordMusicSession()
+                _ = NightJournalStore.shared.ensureNightlyShelfFindAndDiary()
+                collectedFinds = NightJournalStore.shared.collectedFinds
             }
         }
     }

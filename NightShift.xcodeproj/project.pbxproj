@@ -42,6 +42,9 @@
 		E00000000000000000000054 /* NyxChatController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000044 /* NyxChatController.swift */; };
 		E00000000000000000000055 /* RoomChatOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000045 /* RoomChatOverlayView.swift */; };
 		E00000000000000000000056 /* ChatSettingsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000046 /* ChatSettingsSheetView.swift */; };
+		E00000000000000000000061 /* NASBridgeConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000051 /* NASBridgeConfig.swift */; };
+		E00000000000000000000062 /* NASBridgeClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000052 /* NASBridgeClient.swift */; };
+		E00000000000000000000063 /* NASControlSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000053 /* NASControlSheetView.swift */; };
 		E00000000000000000000011 /* NightShiftConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000001 /* NightShiftConstants.swift */; };
 		E00000000000000000000012 /* NightShiftAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000002 /* NightShiftAttributes.swift */; };
 		E00000000000000000000013 /* NightShiftWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000021 /* NightShiftWidgetBundle.swift */; };
@@ -60,6 +63,8 @@
 		E00000000000000000000041 /* NightDiaryGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0000000000000000000000D /* NightDiaryGenerator.swift */; };
 		E00000000000000000000042 /* FourAMThoughtsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0000000000000000000000E /* FourAMThoughtsStore.swift */; };
 		E00000000000000000000043 /* NightJournalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0000000000000000000000F /* NightJournalStore.swift */; };
+		E00000000000000000000071 /* NASBridgeConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000051 /* NASBridgeConfig.swift */; };
+		E00000000000000000000072 /* NASBridgeClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000052 /* NASBridgeClient.swift */; };
 		E00000000000000000000021 /* NightShiftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000031 /* NightShiftTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -113,6 +118,8 @@
 		D0000000000000000000000D /* NightDiaryGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightDiaryGenerator.swift; sourceTree = "<group>"; };
 		D0000000000000000000000E /* FourAMThoughtsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FourAMThoughtsStore.swift; sourceTree = "<group>"; };
 		D0000000000000000000000F /* NightJournalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightJournalStore.swift; sourceTree = "<group>"; };
+		D00000000000000000000051 /* NASBridgeConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NASBridgeConfig.swift; sourceTree = "<group>"; };
+		D00000000000000000000052 /* NASBridgeClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NASBridgeClient.swift; sourceTree = "<group>"; };
 		D00000000000000000000011 /* NightShiftApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightShiftApp.swift; sourceTree = "<group>"; };
 		D00000000000000000000012 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		D00000000000000000000013 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -134,6 +141,7 @@
 		D00000000000000000000044 /* NyxChatController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NyxChatController.swift; sourceTree = "<group>"; };
 		D00000000000000000000045 /* RoomChatOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomChatOverlayView.swift; sourceTree = "<group>"; };
 		D00000000000000000000046 /* ChatSettingsSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatSettingsSheetView.swift; sourceTree = "<group>"; };
+		D00000000000000000000053 /* NASControlSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NASControlSheetView.swift; sourceTree = "<group>"; };
 		D00000000000000000000021 /* NightShiftWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightShiftWidgetBundle.swift; sourceTree = "<group>"; };
 		D00000000000000000000022 /* NightShiftLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightShiftLiveActivity.swift; sourceTree = "<group>"; };
 		D00000000000000000000023 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -205,6 +213,8 @@
 				D0000000000000000000000D /* NightDiaryGenerator.swift */,
 				D0000000000000000000000E /* FourAMThoughtsStore.swift */,
 				D0000000000000000000000F /* NightJournalStore.swift */,
+				D00000000000000000000051 /* NASBridgeConfig.swift */,
+				D00000000000000000000052 /* NASBridgeClient.swift */,
 				D00000000000000000000006 /* SharedAssets.xcassets */,
 			);
 			path = Shared;
@@ -230,6 +240,7 @@
 				D00000000000000000000044 /* NyxChatController.swift */,
 				D00000000000000000000045 /* RoomChatOverlayView.swift */,
 				D00000000000000000000046 /* ChatSettingsSheetView.swift */,
+				D00000000000000000000053 /* NASControlSheetView.swift */,
 				D00000000000000000000019 /* RoomBehaviorController.swift */,
 				D00000000000000000000013 /* Assets.xcassets */,
 				D00000000000000000000014 /* Info.plist */,
@@ -403,6 +414,8 @@
 				E0000000000000000000003A /* NightDiaryGenerator.swift in Sources */,
 				E0000000000000000000003B /* FourAMThoughtsStore.swift in Sources */,
 				E0000000000000000000003C /* NightJournalStore.swift in Sources */,
+				E00000000000000000000061 /* NASBridgeConfig.swift in Sources */,
+				E00000000000000000000062 /* NASBridgeClient.swift in Sources */,
 				E00000000000000000000003 /* NightShiftApp.swift in Sources */,
 				E00000000000000000000004 /* ContentView.swift in Sources */,
 				E00000000000000000000007 /* LiveActivityPushManager.swift in Sources */,
@@ -420,6 +433,7 @@
 				E00000000000000000000054 /* NyxChatController.swift in Sources */,
 				E00000000000000000000055 /* RoomChatOverlayView.swift in Sources */,
 				E00000000000000000000056 /* ChatSettingsSheetView.swift in Sources */,
+				E00000000000000000000063 /* NASControlSheetView.swift in Sources */,
 				E0000000000000000000000D /* RoomBehaviorController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -442,6 +456,8 @@
 				E00000000000000000000041 /* NightDiaryGenerator.swift in Sources */,
 				E00000000000000000000042 /* FourAMThoughtsStore.swift in Sources */,
 				E00000000000000000000043 /* NightJournalStore.swift in Sources */,
+				E00000000000000000000071 /* NASBridgeConfig.swift in Sources */,
+				E00000000000000000000072 /* NASBridgeClient.swift in Sources */,
 				E00000000000000000000013 /* NightShiftWidgetBundle.swift in Sources */,
 				E00000000000000000000014 /* NightShiftLiveActivity.swift in Sources */,
 				E0000000000000000000001C /* NightShiftWakeControl.swift in Sources */,

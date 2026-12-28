@@ -1,0 +1,14 @@
+services:
+  night-shift-bridge:
+    build: .
+    container_name: night-shift-bridge
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      # Bind localhost only; terminate TLS via your reverse proxy.
+      - "127.0.0.1:8787:8787"
+    volumes:
+      - ./secrets/AuthKey.p8:/run/secrets/apns.p8:ro
+      - ./data:/data
+      - /var/run/docker.sock:/var/run/docker.sock

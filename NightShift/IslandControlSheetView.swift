@@ -4,6 +4,7 @@ import UIKit
 struct IslandControlSheetView: View {
     @Bindable var manager: LiveActivityPushManager
     let onOpenGallery: () -> Void
+    let onOpenNAS: () -> Void
     @Environment(\.dismiss) private var dismiss
 
     @State private var customMinutes: Int = 15
@@ -26,6 +27,20 @@ struct IslandControlSheetView: View {
                     chargingAndShortcutsCard
                     notConnectedNote
                     advancedTokensCard
+
+                    Button {
+                        dismiss()
+                        onOpenNAS()
+                    } label: {
+                        Label("NAS & Home Bridge (Lights, A/C, Spotify)", systemImage: "server.rack")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(darkInk)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                            .background(goldPill)
+                            .clipShape(Capsule())
+                    }
+                    .accessibilityLabel("Open NAS and Home Bridge settings")
 
                     Button {
                         dismiss()
@@ -281,7 +296,7 @@ struct IslandControlSheetView: View {
     }
 
     private var notConnectedNote: some View {
-        Text("Music, NAS alerts, and Printer are not connected yet — those arrive in Step 7.")
+        Text("Printer: No printer connected (ready for your H3C when it arrives).")
             .font(.caption)
             .foregroundStyle(.white.opacity(0.55))
             .padding(.horizontal, 4)

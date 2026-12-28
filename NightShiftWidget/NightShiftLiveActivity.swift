@@ -235,9 +235,76 @@ struct NightShiftLiveActivity: Widget {
                 }
             }
 
-        case .music, .printDone, .nasTrouble:
+        case .music:
             HStack(spacing: 6) {
-                Text(state.state.displayName)
+                Button(intent: NASNextSongIntent()) {
+                    Text("Next song")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(darkInk)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 7)
+                        .background(goldAccent)
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Skip to next song")
+
+                Button(intent: NASToggleLightsIntent()) {
+                    Text("Lights")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 7)
+                        .background(darkPill)
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Toggle room lights")
+
+                Button(intent: StartNyxTimerIntent(minutes: 15)) {
+                    Text("Timer")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 7)
+                        .background(darkPill)
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Start 15 minute timer")
+            }
+
+        case .nasTrouble:
+            HStack(spacing: 8) {
+                Button(intent: NASRestartContainerIntent(containerName: state.targetContainer ?? "")) {
+                    Text("Restart it")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(darkInk)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 7)
+                        .background(goldAccent)
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Restart container")
+
+                if let seeWhyURL = URL(string: "nightshift://nas") {
+                    Link(destination: seeWhyURL) {
+                        Text("See why")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 7)
+                            .background(darkPill)
+                            .clipShape(Capsule())
+                    }
+                    .accessibilityLabel("Open NAS status in Night Shift")
+                }
+            }
+
+        case .printDone:
+            HStack(spacing: 6) {
+                Text("Print")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(darkInk)
                     .padding(.horizontal, 10)
@@ -245,9 +312,9 @@ struct NightShiftLiveActivity: Widget {
                     .background(goldAccent)
                     .clipShape(Capsule())
 
-                Text("Not connected yet (Step 7)")
+                Text("No printer connected")
                     .font(.caption2)
-                    .foregroundStyle(.white.opacity(0.65))
+                    .foregroundStyle(.white.opacity(0.68))
 
                 Spacer()
             }

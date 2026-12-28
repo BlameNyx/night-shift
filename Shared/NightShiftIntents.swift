@@ -189,3 +189,68 @@ public struct DismissDueThoughtIntent: LiveActivityIntent {
         return .result()
     }
 }
+
+public struct NASNextSongIntent: LiveActivityIntent {
+    public static let title: LocalizedStringResource = "Next Song"
+    public static let description = IntentDescription("Ask the NAS bridge to skip to the next Spotify track.")
+    public static let openAppWhenRun: Bool = false
+
+    public init() {}
+
+    @MainActor
+    public func perform() async throws -> some IntentResult {
+        _ = try? await NASBridgeClient.shared.performAction(.nextSong)
+        return .result()
+    }
+}
+
+public struct NASToggleLightsIntent: LiveActivityIntent {
+    public static let title: LocalizedStringResource = "Toggle House Lights"
+    public static let description = IntentDescription("Ask the NAS bridge to toggle your room lights.")
+    public static let openAppWhenRun: Bool = false
+
+    public init() {}
+
+    @MainActor
+    public func perform() async throws -> some IntentResult {
+        _ = try? await NASBridgeClient.shared.performAction(.toggleLights)
+        return .result()
+    }
+}
+
+public struct NASToggleACIntent: LiveActivityIntent {
+    public static let title: LocalizedStringResource = "Toggle Room A/C"
+    public static let description = IntentDescription("Ask the NAS bridge to turn your room A/C on or off.")
+    public static let openAppWhenRun: Bool = false
+
+    public init() {}
+
+    @MainActor
+    public func perform() async throws -> some IntentResult {
+        _ = try? await NASBridgeClient.shared.performAction(.toggleAC)
+        return .result()
+    }
+}
+
+public struct NASRestartContainerIntent: LiveActivityIntent {
+    public static let title: LocalizedStringResource = "Restart NAS Container"
+    public static let description = IntentDescription("Restart an allowlisted Docker container through the NAS bridge.")
+    public static let openAppWhenRun: Bool = false
+
+    @Parameter(title: "Container Name")
+    public var containerName: String
+
+    public init() {}
+
+    public init(containerName: String) {
+        self.containerName = containerName
+    }
+
+    @MainActor
+    public func perform() async throws -> some IntentResult {
+        let trimmed = containerName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return .result() }
+        _ = try? await NASBridgeClient.shared.performAction(.restartContainer(trimmed))
+        return .result()
+    }
+}

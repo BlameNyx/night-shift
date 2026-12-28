@@ -28,6 +28,7 @@ final class RoomBehaviorController {
     private(set) var showBlushSparkles = false
     private(set) var pokeCount = 0
     private(set) var speechBubbleText: String?
+    private(set) var isMirroringLiveMusic = false
 
     var pose: NyxPose = .standing
     var expression: NyxExpression = .sleepy
@@ -35,6 +36,7 @@ final class RoomBehaviorController {
     var isIndependentMode = true
     var onPokeRecorded: ((Bool) -> Void)?
     var onStrokeRecorded: (() -> Void)?
+    private var lastMirroredTrackKey: String?
 
     private var walkStartPosition = CGPoint(x: 0.50, y: 0.72)
     private var walkTargetPosition = CGPoint(x: 0.50, y: 0.72)
@@ -482,6 +484,44 @@ final class RoomBehaviorController {
                 accessory = .none
             }
         }
+    }
+
+    /// Mirrors live Spotify playback from the Home Assistant / NAS bridge inside Her Room.
+    /// Returns `true` when a brand-new music session started so the journal can log it honestly.
+    @discardableResult
+    func syncFromNASStatus(_ status: NASStatusSnapshot, reduceMotion: Bool) -> Bool {
+        guard status.isConnected else { return false }
+        if status.isPlayingMusic {
+            let trackKey = "\(status.nowPlayingTitle ?? "")|\(status.nowPlayingArtist ?? "")"
+            let startedNewSession = (!isMirroringLiveMusic || lastMirroredTrackKey != trackKey)
+            isMirroringLiveMusic = true
+            lastMirroredTrackKey = trackKey
+
+            if let pauseUntil = manualPauseUntil, Date() < pauseUntil {
+                return startedNewSession
+            }
+            accessory = .headphones
+            if !isWalking && pose != .sleeping {
+                expression = .vibing
+                if let title = status.nowPlayingTitle, !title.isEmpty {
+                    activityCaption = "Listening: \(title)"
+                } else {
+                    activityCaption = "Listening to music"
+                }
+            }
+            return startedNewSession
+        } else if isMirroringLiveMusic {
+            isMirroringLiveMusic = false
+            lastMirroredTrackKey = nil
+            if accessory == .headphones {
+                accessory = .none
+            }
+            if !isWalking && expression == .vibing {
+                expression = .sleepy
+                activityCaption = "Hanging out"
+            }
+        }
+        return false
     }
 
     // MARK: - Loops

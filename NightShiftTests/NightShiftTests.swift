@@ -546,4 +546,81 @@ final class NightShiftTests: XCTestCase {
             XCTAssertFalse((err.errorDescription ?? "").isEmpty)
         }
     }
+
+    func testNASActionPathsAreFixedAllowlistOnly() throws {
+        XCTAssertEqual(NyxNASAction.nextSong.path, "/action/next-song")
+        XCTAssertEqual(NyxNASAction.toggleLights.path, "/action/lights")
+        XCTAssertEqual(NyxNASAction.toggleAC.path, "/action/ac-toggle")
+        XCTAssertEqual(NyxNASAction.restartContainer("minecraft").path, "/action/restart-container")
+
+        let body = try NyxNASAction.restartContainer("minecraft").jsonBody()
+        let obj = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
+        XCTAssertEqual(obj["container"], "minecraft")
+    }
+
+    func testNASStatusDecodingWithLightsACMusicAndPrinterNotConnected() throws {
+        let json = """
+        {
+          "isConnected": true,
+          "isPlayingMusic": true,
+          "nowPlayingTitle": "Night Drive",
+          "nowPlayingArtist": "Synthwave",
+          "lights": {"configured": true, "isOn": true, "brightnessPercent": 65, "rgbColor": [160, 120, 255]},
+          "ac": {"configured": true, "isOn": true, "mode": "cool", "targetTemp": 22, "currentTemp": 24.5},
+          "containers": [{"name": "media", "status": "running", "isHealthy": true, "detail": "Running"}],
+          "printerConnected": false,
+          "printerMessage": "no printer connected"
+        }
+        """
+        let snap = try JSONDecoder().decode(NASStatusSnapshot.self, from: Data(json.utf8))
+        XCTAssertTrue(snap.isConnected)
+        XCTAssertTrue(snap.isPlayingMusic)
+        XCTAssertEqual(snap.nowPlayingTitle, "Night Drive")
+        XCTAssertEqual(snap.lights?.brightnessPercent, 65)
+        XCTAssertEqual(snap.ac?.shortLabel, "A/C Cool 22°")
+        XCTAssertFalse(snap.printerConnected)
+        XCTAssertEqual(snap.printerMessage, "no printer connected")
+    }
+
+    func testNASBridgeErrorMessagesAreHonest() {
+        let errors: [NASBridgeError] = [
+            .notConfigured, .missingSecret, .unauthorized, .forbiddenContainer, .unreachable, .serverError("boom")
+        ]
+        for err in errors {
+            XCTAssertFalse((err.errorDescription ?? "").isEmpty)
+        }
+    }
+
+    func testContentStateWithTargetContainerEncodesUnder4KB() throws {
+        let state = NightShiftAttributes.ContentState(
+            state: .nasTrouble,
+            title: "A container fell over",
+            line: "minecraft: exited",
+            trailingText: "!",
+            targetContainer: "minecraft"
+        )
+        let data = try JSONEncoder().encode(state)
+        XCTAssertLessThan(data.count, 4096)
+        let decoded = try JSONDecoder().decode(NightShiftAttributes.ContentState.self, from: data)
+        XCTAssertEqual(decoded.targetContainer, "minecraft")
+    }
+
+    func testNASConfigNormalizesBaseURL() {
+        XCTAssertEqual(NASBridgeConfigStore.normalizeBaseURL("  https://example.com///  "), "https://example.com")
+    }
+
+    @MainActor
+    func testRoomBehaviorMirrorsLiveSpotifyMusic() {
+        let controller = RoomBehaviorController()
+        let playing = NASStatusSnapshot(isConnected: true, isPlayingMusic: true, nowPlayingTitle: "Starlight")
+        let started = controller.syncFromNASStatus(playing, reduceMotion: true)
+        XCTAssertTrue(started)
+        XCTAssertTrue(controller.isMirroringLiveMusic)
+        XCTAssertEqual(controller.accessory, .headphones)
+
+        let stopped = NASStatusSnapshot(isConnected: true, isPlayingMusic: false)
+        _ = controller.syncFromNASStatus(stopped, reduceMotion: true)
+        XCTAssertFalse(controller.isMirroringLiveMusic)
+        XCTAssertEqual(controller.accessory, .none)
+    }
 }

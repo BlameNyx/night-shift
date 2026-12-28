@@ -13,13 +13,16 @@ final class LiveActivityPushManager {
     private(set) var batteryReading = DeviceBatteryReading(isCharging: false, percent: nil, isKnown: false)
     private(set) var pushToStartTokenHex: String?
     private(set) var activityPushTokenHex: String?
+    private(set) var nasStatus: NASStatusSnapshot? = NASBridgeConfigStore.shared.lastStatus
     private(set) var lastStatusMessage = ""
 
     private let coordinator = NightShiftIslandCoordinator.shared
+    private let nasClient = NASBridgeClient.shared
     private var isObserving = false
     private var observedActivityIDs: Set<String> = []
     private var observerTasks: [Task<Void, Never>] = []
     private var timerFinishTask: Task<Void, Never>?
+    private var nasPollTask: Task<Void, Never>?
 
     var isTimerActive: Bool {
         guard let end = snapshot.timerEndDate else { return false }
@@ -43,6 +46,7 @@ final class LiveActivityPushManager {
             for await tokenData in Activity<NightShiftAttributes>.pushToStartTokenUpdates {
                 guard let self else { return }
                 self.pushToStartTokenHex = tokenData.map { String(format: "%02x", $0) }.joined()
+                await self.syncTokensToNASIfConfigured()
             }
         })
 
@@ -70,6 +74,7 @@ final class LiveActivityPushManager {
         })
 
         scheduleTimerCompletionIfNeeded()
+        startNASPollingLoop()
     }
 
     func handleAppBecameActive() {
@@ -88,7 +93,48 @@ final class LiveActivityPushManager {
             guard let self else { return }
             _ = await self.coordinator.handleTimerFinishedIfNeeded()
             await self.syncBatteryState(source: "App")
+            await self.refreshNASStatus()
             self.refreshLocalSnapshot()
+        }
+    }
+
+    @discardableResult
+    func refreshNASStatus() async -> NASStatusSnapshot? {
+        guard nasClient.isConfigured else {
+            nasStatus = nil
+            return nil
+        }
+        do {
+            let status = try await nasClient.fetchStatus()
+            nasStatus = status
+            return status
+        } catch {
+            var disconnected = nasStatus ?? NASStatusSnapshot()
+            disconnected.isConnected = false
+            disconnected.lastErrorMessage = error.localizedDescription
+            nasStatus = disconnected
+            return disconnected
+        }
+    }
+
+    func syncTokensToNASIfConfigured() async {
+        guard nasClient.isConfigured else { return }
+        try? await nasClient.registerTokens(
+            activityToken: activityPushTokenHex,
+            pushToStartToken: pushToStartTokenHex
+        )
+    }
+
+    private func startNASPollingLoop() {
+        nasPollTask?.cancel()
+        nasPollTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                if self.nasClient.isConfigured {
+                    await self.refreshNASStatus()
+                }
+                try? await Task.sleep(for: .seconds(20))
+            }
         }
     }
 
@@ -267,6 +313,7 @@ final class LiveActivityPushManager {
             for await tokenData in activity.pushTokenUpdates {
                 guard let self, self.activeActivityID == id else { continue }
                 self.activityPushTokenHex = tokenData.map { String(format: "%02x", $0) }.joined()
+                await self.syncTokensToNASIfConfigured()
             }
         })
 

@@ -5,6 +5,7 @@ struct RoomSceneView: View {
     let outfit: NyxOutfit
     let hoodieColor: NyxHoodieColor
     let moonPhase: MoonPhaseInfo
+    let liveRoomState: NASStatusSnapshot?
     let showRoomHints: Bool
     let onSelectHotspot: (RoomHotspot) -> Void
 
@@ -41,8 +42,17 @@ struct RoomSceneView: View {
                     )
                     .allowsHitTesting(false)
 
-                // 3. Calm candle & desk lamp warmth
-                RoomAmbientWarmthOverlay(imgRect: imgRect, reduceMotion: reduceMotion)
+                // 3. Calm candle & desk lamp warmth (mirrors real Home Assistant lights when connected)
+                RoomAmbientWarmthOverlay(
+                    imgRect: imgRect,
+                    liveLights: liveRoomState?.isConnected == true ? liveRoomState?.lights : nil,
+                    reduceMotion: reduceMotion
+                )
+
+                // 3b. Gentle A/C air wisps mirroring real Home Assistant climate state
+                if let ac = liveRoomState?.ac, liveRoomState?.isConnected == true, ac.configured, ac.isOn {
+                    RoomACOverlay(ac: ac, imgRect: imgRect, reduceMotion: reduceMotion)
+                }
 
                 // 4. Interactive room props (wall outfit hanger & desk phone)
                 WallOutfitHangerView(scale: overlayScale)
@@ -124,6 +134,11 @@ struct RoomSceneView: View {
                         // Soft sleeping z motes when asleep
                         if controller.pose == .sleeping || controller.expression == .asleep {
                             sleepingZLayer(x: nyxScreenX + 24 * overlayScale, y: nyxCenterY - baseHeight * 0.36 * depthScale, scale: overlayScale)
+                        }
+
+                        // Subtle music note motes when mirroring live Spotify playback
+                        if controller.isMirroringLiveMusic && controller.pose != .sleeping && !reduceMotion {
+                            musicNotesLayer(x: nyxScreenX - 24 * overlayScale, y: nyxCenterY - baseHeight * 0.38 * depthScale, scale: overlayScale)
                         }
 
                         // 8. Dedicated poke / stroke hit target tracking Nyx smoothly
@@ -321,6 +336,22 @@ struct RoomSceneView: View {
                 .font(.system(size: 14 * scale, weight: .bold, design: .rounded))
                 .foregroundStyle(Color(red: 0.80, green: 0.74, blue: 1.0).opacity(0.60))
                 .offset(x: 10 * scale, y: -12 * scale + lift * 1.2)
+        }
+        .position(x: x, y: y)
+        .allowsHitTesting(false)
+    }
+
+    private func musicNotesLayer(x: CGFloat, y: CGFloat, scale: CGFloat) -> some View {
+        let lift: CGFloat = sleepFloat ? -10 * scale : 0
+        return ZStack {
+            Text("♪")
+                .font(.system(size: 13 * scale, weight: .bold))
+                .foregroundStyle(Color(red: 0.56, green: 0.94, blue: 0.88).opacity(0.88))
+                .offset(x: -4 * scale, y: lift)
+            Text("♫")
+                .font(.system(size: 11 * scale, weight: .bold))
+                .foregroundStyle(Color(red: 0.78, green: 0.70, blue: 1.0).opacity(0.75))
+                .offset(x: 9 * scale, y: -11 * scale + lift * 1.15)
         }
         .position(x: x, y: y)
         .allowsHitTesting(false)

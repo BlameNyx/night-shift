@@ -45,6 +45,12 @@
 		E00000000000000000000061 /* NASBridgeConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000051 /* NASBridgeConfig.swift */; };
 		E00000000000000000000062 /* NASBridgeClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000052 /* NASBridgeClient.swift */; };
 		E00000000000000000000063 /* NASControlSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000053 /* NASControlSheetView.swift */; };
+		E00000000000000000000064 /* RoomWeatherController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000054 /* RoomWeatherController.swift */; };
+		E00000000000000000000065 /* BlackCatController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000055 /* BlackCatController.swift */; };
+		E00000000000000000000066 /* RoomDecorOverlays.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000056 /* RoomDecorOverlays.swift */; };
+		E00000000000000000000067 /* RoomDecorSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000057 /* RoomDecorSheetView.swift */; };
+		E00000000000000000000068 /* BalconyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000058 /* BalconyView.swift */; };
+		E00000000000000000000084 /* RoomDecorModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000064 /* RoomDecorModels.swift */; };
 		E00000000000000000000081 /* HolidayCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000061 /* HolidayCalendar.swift */; };
 		E00000000000000000000082 /* CyanVisitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000062 /* CyanVisitStore.swift */; };
 		E00000000000000000000083 /* CyanCharacterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000063 /* CyanCharacterView.swift */; };
@@ -71,6 +77,7 @@
 		E00000000000000000000091 /* HolidayCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000061 /* HolidayCalendar.swift */; };
 		E00000000000000000000092 /* CyanVisitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000062 /* CyanVisitStore.swift */; };
 		E00000000000000000000093 /* CyanCharacterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000063 /* CyanCharacterView.swift */; };
+		E00000000000000000000094 /* RoomDecorModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000064 /* RoomDecorModels.swift */; };
 		E00000000000000000000021 /* NightShiftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000031 /* NightShiftTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -129,6 +136,7 @@
 		D00000000000000000000061 /* HolidayCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HolidayCalendar.swift; sourceTree = "<group>"; };
 		D00000000000000000000062 /* CyanVisitStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CyanVisitStore.swift; sourceTree = "<group>"; };
 		D00000000000000000000063 /* CyanCharacterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CyanCharacterView.swift; sourceTree = "<group>"; };
+		D00000000000000000000064 /* RoomDecorModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomDecorModels.swift; sourceTree = "<group>"; };
 		D00000000000000000000011 /* NightShiftApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightShiftApp.swift; sourceTree = "<group>"; };
 		D00000000000000000000012 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		D00000000000000000000013 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -151,6 +159,11 @@
 		D00000000000000000000045 /* RoomChatOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomChatOverlayView.swift; sourceTree = "<group>"; };
 		D00000000000000000000046 /* ChatSettingsSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatSettingsSheetView.swift; sourceTree = "<group>"; };
 		D00000000000000000000053 /* NASControlSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NASControlSheetView.swift; sourceTree = "<group>"; };
+		D00000000000000000000054 /* RoomWeatherController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomWeatherController.swift; sourceTree = "<group>"; };
+		D00000000000000000000055 /* BlackCatController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlackCatController.swift; sourceTree = "<group>"; };
+		D00000000000000000000056 /* RoomDecorOverlays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomDecorOverlays.swift; sourceTree = "<group>"; };
+		D00000000000000000000057 /* RoomDecorSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomDecorSheetView.swift; sourceTree = "<group>"; };
+		D00000000000000000000058 /* BalconyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BalconyView.swift; sourceTree = "<group>"; };
 		D00000000000000000000021 /* NightShiftWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightShiftWidgetBundle.swift; sourceTree = "<group>"; };
 		D00000000000000000000022 /* NightShiftLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightShiftLiveActivity.swift; sourceTree = "<group>"; };
 		D00000000000000000000023 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -227,6 +240,7 @@
 				D00000000000000000000061 /* HolidayCalendar.swift */,
 				D00000000000000000000062 /* CyanVisitStore.swift */,
 				D00000000000000000000063 /* CyanCharacterView.swift */,
+				D00000000000000000000064 /* RoomDecorModels.swift */,
 				D00000000000000000000006 /* SharedAssets.xcassets */,
 			);
 			path = Shared;
@@ -253,6 +267,11 @@
 				D00000000000000000000045 /* RoomChatOverlayView.swift */,
 				D00000000000000000000046 /* ChatSettingsSheetView.swift */,
 				D00000000000000000000053 /* NASControlSheetView.swift */,
+				D00000000000000000000054 /* RoomWeatherController.swift */,
+				D00000000000000000000055 /* BlackCatController.swift */,
+				D00000000000000000000056 /* RoomDecorOverlays.swift */,
+				D00000000000000000000057 /* RoomDecorSheetView.swift */,
+				D00000000000000000000058 /* BalconyView.swift */,
 				D00000000000000000000019 /* RoomBehaviorController.swift */,
 				D00000000000000000000013 /* Assets.xcassets */,
 				D00000000000000000000014 /* Info.plist */,
@@ -431,6 +450,7 @@
 				E00000000000000000000081 /* HolidayCalendar.swift in Sources */,
 				E00000000000000000000082 /* CyanVisitStore.swift in Sources */,
 				E00000000000000000000083 /* CyanCharacterView.swift in Sources */,
+				E00000000000000000000084 /* RoomDecorModels.swift in Sources */,
 				E00000000000000000000003 /* NightShiftApp.swift in Sources */,
 				E00000000000000000000004 /* ContentView.swift in Sources */,
 				E00000000000000000000007 /* LiveActivityPushManager.swift in Sources */,
@@ -449,6 +469,11 @@
 				E00000000000000000000055 /* RoomChatOverlayView.swift in Sources */,
 				E00000000000000000000056 /* ChatSettingsSheetView.swift in Sources */,
 				E00000000000000000000063 /* NASControlSheetView.swift in Sources */,
+				E00000000000000000000064 /* RoomWeatherController.swift in Sources */,
+				E00000000000000000000065 /* BlackCatController.swift in Sources */,
+				E00000000000000000000066 /* RoomDecorOverlays.swift in Sources */,
+				E00000000000000000000067 /* RoomDecorSheetView.swift in Sources */,
+				E00000000000000000000068 /* BalconyView.swift in Sources */,
 				E0000000000000000000000D /* RoomBehaviorController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -476,6 +501,7 @@
 				E00000000000000000000091 /* HolidayCalendar.swift in Sources */,
 				E00000000000000000000092 /* CyanVisitStore.swift in Sources */,
 				E00000000000000000000093 /* CyanCharacterView.swift in Sources */,
+				E00000000000000000000094 /* RoomDecorModels.swift in Sources */,
 				E00000000000000000000013 /* NightShiftWidgetBundle.swift in Sources */,
 				E00000000000000000000014 /* NightShiftLiveActivity.swift in Sources */,
 				E0000000000000000000001C /* NightShiftWakeControl.swift in Sources */,

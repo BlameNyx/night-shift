@@ -3,6 +3,9 @@ import SwiftUI
 struct ShelfSheetView: View {
     let collectedFinds: [CollectedShelfFind]
     let cyanVisit: CyanVisitSnapshot
+    let placedFindIDs: Set<String>
+    let onPlaceFindInRoom: (String) -> Void
+    let onRemoveFindFromRoom: (String) -> Void
     let onInviteCyan: () -> Void
     let onEndCyanVisit: () -> Void
     @Environment(\.dismiss) private var dismiss
@@ -116,6 +119,15 @@ struct ShelfSheetView: View {
                                         Text(shortDate(collected.nightKey))
                                             .font(.system(size: 9))
                                             .foregroundStyle(goldPill.opacity(0.88))
+                                        if placedFindIDs.contains(find.id) {
+                                            Text("In room")
+                                                .font(.system(size: 8, weight: .bold))
+                                                .foregroundStyle(Color(red: 0.04, green: 0.14, blue: 0.20))
+                                                .padding(.horizontal, 5)
+                                                .padding(.vertical, 1.5)
+                                                .background(Color(red: 0.45, green: 0.95, blue: 1.0))
+                                                .clipShape(Capsule())
+                                        }
                                     }
                                     .padding(.vertical, 12)
                                     .padding(.horizontal, 6)
@@ -224,6 +236,26 @@ struct ShelfSheetView: View {
                 .padding(16)
                 .background(cardSurface)
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+
+                Button {
+                    if placedFindIDs.contains(find.id) {
+                        onRemoveFindFromRoom(find.id)
+                    } else {
+                        onPlaceFindInRoom(find.id)
+                    }
+                    selectedEntry = nil
+                } label: {
+                    Label(
+                        placedFindIDs.contains(find.id) ? "Remove from Room" : "Place in Room",
+                        systemImage: placedFindIDs.contains(find.id) ? "minus.circle.fill" : "plus.circle.fill"
+                    )
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Color(red: 0.09, green: 0.07, blue: 0.145))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(placedFindIDs.contains(find.id) ? Color.white.opacity(0.75) : goldPill)
+                    .clipShape(Capsule())
+                }
 
                 Spacer()
             }

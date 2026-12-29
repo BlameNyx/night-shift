@@ -737,4 +737,63 @@ final class NightShiftTests: XCTestCase {
         let redecoded = try JSONDecoder().decode(NightShiftAttributes.ContentState.self, from: encoded)
         XCTAssertEqual(redecoded.outfit, .hanukkah)
     }
+
+    // MARK: - Step 9 Pack A: Room Decor, Seasons, Black Cat & Weather Default
+
+    func testRoomDecorStorePersistenceClampingAndReset() {
+        let suiteName = "NightShiftTests.Decor.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = RoomDecorStore(defaults: defaults)
+        var state = store.load()
+        state.wallTint = .emeraldDusk
+        state.rugStyle = .cyanGlow
+        state.lightStyle = .moonGarland
+        state.posterStyle = .catTarot
+        state.setFurniturePosition(.floorLamp, u: -0.5, v: 2.0) // clamps safely
+        state.placeShelfFind("moon_rock", u: 0.42, v: 0.72)
+        store.save(state)
+
+        let loaded = store.load()
+        XCTAssertEqual(loaded.wallTint, .emeraldDusk)
+        XCTAssertEqual(loaded.rugStyle, .cyanGlow)
+        XCTAssertEqual(loaded.lightStyle, .moonGarland)
+        XCTAssertEqual(loaded.posterStyle, .catTarot)
+        let lamp = loaded.furniture.first { $0.kind == .floorLamp }!
+        XCTAssertEqual(lamp.u, RoomFurnitureKind.floorLamp.uRange.lowerBound, accuracy: 0.001)
+        XCTAssertEqual(lamp.v, RoomFurnitureKind.floorLamp.vRange.upperBound, accuracy: 0.001)
+        XCTAssertTrue(loaded.isFindPlaced("moon_rock"))
+
+        let reset = store.resetLayout()
+        XCTAssertEqual(reset.wallTint, .emeraldDusk) // style kept
+        XCTAssertTrue(reset.placedShelfFinds.isEmpty) // layout cleared
+    }
+
+    func testSeasonsCoverAllFourQuarters() {
+        XCTAssertEqual(NyxSeason.current(for: makeDate(year: 2026, month: 4, day: 10, hour: 22, minute: 0)), .spring)
+        XCTAssertEqual(NyxSeason.current(for: makeDate(year: 2026, month: 7, day: 10, hour: 22, minute: 0)), .summer)
+        XCTAssertEqual(NyxSeason.current(for: makeDate(year: 2026, month: 10, day: 10, hour: 22, minute: 0)), .autumn)
+        XCTAssertEqual(NyxSeason.current(for: makeDate(year: 2026, month: 12, day: 29, hour: 22, minute: 0)), .winter)
+    }
+
+    @MainActor
+    func testBlackCatIgnoresPokeWithoutMoving() {
+        let cat = BlackCatController()
+        let before = cat.currentSpot
+        let quip = cat.pokeAndIgnore()
+        XCTAssertFalse(quip.isEmpty)
+        XCTAssertEqual(cat.currentSpot, before)
+    }
+
+    @MainActor
+    func testWeatherControllerDefaultsOff() {
+        let suiteName = "NightShiftTests.Weather.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let controller = RoomWeatherController(defaults: defaults)
+        XCTAssertFalse(controller.isEnabled)
+        XCTAssertNil(controller.snapshot)
+    }
 }

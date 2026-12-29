@@ -12,11 +12,18 @@ struct ContentView: View {
     @State private var cyanVisit: CyanVisitSnapshot = CyanVisitStore.shared.loadSnapshot()
     @State private var cyanExpression: CyanExpression = .smirk
     @State private var activeHoliday: NyxHoliday? = HolidayCalendar.primaryHoliday(for: .now)
+    @State private var season: NyxSeason = NyxSeason.current(for: .now)
+    @State private var decor: RoomDecorState = RoomDecorStore.shared.load()
+    @State private var isEditingLayout = false
+    @State private var weatherController = RoomWeatherController()
+    @State private var catController = BlackCatController()
     @State private var showRoomHints = true
     @State private var hintsFadeTask: Task<Void, Never>?
 
     @State private var showOutfitsSheet = false
     @State private var showMoonSheet = false
+    @State private var showDecorSheet = false
+    @State private var showBalcony = false
     @State private var showShelfSheet = false
     @State private var showDiarySheet = false
     @State private var diaryInitialTab: JournalSheetTab = .diary
@@ -43,9 +50,30 @@ struct ContentView: View {
                 liveRoomState: manager.nasStatus,
                 cyanVisit: cyanVisit,
                 cyanExpression: cyanExpression,
-                showRoomHints: showRoomHints,
+                decor: decor,
+                isEditingLayout: isEditingLayout,
+                weather: weatherController.snapshot,
+                season: season,
+                activeHoliday: activeHoliday,
+                catController: catController,
+                showRoomHints: showRoomHints && !isEditingLayout,
                 onSelectHotspot: handleHotspotTap,
-                onTapCyan: handleCyanTap
+                onTapCyan: handleCyanTap,
+                onMoveFurniture: { kind, pt in
+                    decor.setFurniturePosition(kind, u: pt.x, v: pt.y)
+                    RoomDecorStore.shared.save(decor)
+                },
+                onMoveShelfFind: { findID, pt in
+                    decor.placeShelfFind(findID, u: pt.x, v: pt.y)
+                    RoomDecorStore.shared.save(decor)
+                },
+                onTapPlacedFind: { find in
+                    roomController.say("\(find.name) — \(find.story)", duration: 4.5, reduceMotion: reduceMotion)
+                },
+                onTapCat: {
+                    let quip = catController.pokeAndIgnore()
+                    roomController.say(quip, duration: 4.2, reduceMotion: reduceMotion)
+                }
             )
             .ignoresSafeArea()
 
@@ -83,16 +111,60 @@ struct ContentView: View {
             .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showMoonSheet) {
-            MoonPhaseSheetView(phase: moonPhase) {
-                roomController.walkToWindow(reduceMotion: reduceMotion)
-            }
-            .presentationDetents([.medium])
+            MoonPhaseSheetView(
+                phase: moonPhase,
+                weatherController: weatherController,
+                onWatchMoon: {
+                    roomController.walkToWindow(reduceMotion: reduceMotion)
+                },
+                onStepOutToBalcony: {
+                    showBalcony = true
+                }
+            )
+            .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showDecorSheet) {
+            RoomDecorSheetView(
+                decor: $decor,
+                onEditLayout: {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        isEditingLayout = true
+                    }
+                },
+                onResetLayout: {
+                    decor = RoomDecorStore.shared.resetLayout()
+                },
+                onSave: {
+                    RoomDecorStore.shared.save(decor)
+                }
+            )
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
+        .fullScreenCover(isPresented: $showBalcony) {
+            BalconyView(
+                moonPhase: moonPhase,
+                outfit: selectedOutfit,
+                hoodieColor: selectedHoodie,
+                weather: weatherController.snapshot,
+                isCatEnabled: decor.isBlackCatEnabled
+            )
         }
         .sheet(isPresented: $showShelfSheet) {
             ShelfSheetView(
                 collectedFinds: collectedFinds,
                 cyanVisit: cyanVisit,
+                placedFindIDs: Set(decor.placedShelfFinds.map(\.findID)),
+                onPlaceFindInRoom: { findID in
+                    decor.placeShelfFind(findID)
+                    RoomDecorStore.shared.save(decor)
+                    roomController.say("Put it out in the room. Open Decorate to drag it around.", duration: 4.5, reduceMotion: reduceMotion)
+                },
+                onRemoveFindFromRoom: { findID in
+                    decor.removeShelfFind(findID)
+                    RoomDecorStore.shared.save(decor)
+                },
                 onInviteCyan: {
                     let ids = Set(collectedFinds.map(\.findID))
                     cyanVisit = CyanVisitStore.shared.inviteVisitNow(collectedFindIDs: ids)
@@ -179,12 +251,16 @@ struct ContentView: View {
             }
 
             NightJournalStore.shared.recordAppOpen()
+            catController.start()
+            weatherController.requestRefresh(force: false)
             refreshJournalAndThoughts(announce: true)
             scheduleRoomHintsFade()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 moonPhase = MoonPhaseCalculator.phase(for: .now)
+                season = NyxSeason.current(for: .now)
+                weatherController.requestRefresh(force: false)
                 manager.handleAppBecameActive()
                 NightJournalStore.shared.recordAppOpen()
                 refreshJournalAndThoughts(announce: true)
@@ -208,6 +284,37 @@ struct ContentView: View {
 
     private var topFloatingBar: some View {
         HStack(spacing: 8) {
+            if isEditingLayout {
+                HStack(spacing: 10) {
+                    Image(systemName: "hand.draw.fill")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(darkInk)
+                    Text("Drag furniture & finds")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(darkInk)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(goldPill)
+                .clipShape(Capsule())
+
+                Spacer()
+
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        isEditingLayout = false
+                    }
+                    RoomDecorStore.shared.save(decor)
+                } label: {
+                    Text("Done")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 7)
+                        .background(Color.black.opacity(0.62))
+                        .clipShape(Capsule())
+                }
+            } else {
             // Status caption pill (tap toggles Auto / Paused wandering)
             Button {
                 roomController.toggleIndependentMode(reduceMotion: reduceMotion)
@@ -254,6 +361,19 @@ struct ContentView: View {
             }
             .accessibilityLabel(dueThoughtCount > 0 ? "4 AM thoughts, \(dueThoughtCount) returned" : "Open 4 AM thoughts")
 
+            // Tiny Decorate Room button
+            Button {
+                showDecorSheet = true
+            } label: {
+                Image(systemName: "paintbrush.fill")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.86))
+                    .frame(width: 30, height: 30)
+                    .background(Color.black.opacity(0.46))
+                    .clipShape(Circle())
+            }
+            .accessibilityLabel("Decorate room and move furniture")
+
             // Tiny ? toggle for interactive room object labels
             Button {
                 hintsFadeTask?.cancel()
@@ -299,6 +419,7 @@ struct ContentView: View {
                 }
             }
             .accessibilityLabel("Open Dynamic Island controls")
+            }
         }
     }
 

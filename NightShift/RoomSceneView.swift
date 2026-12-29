@@ -8,9 +8,19 @@ struct RoomSceneView: View {
     let liveRoomState: NASStatusSnapshot?
     let cyanVisit: CyanVisitSnapshot
     let cyanExpression: CyanExpression
+    let decor: RoomDecorState
+    let isEditingLayout: Bool
+    let weather: LiveWeatherSnapshot?
+    let season: NyxSeason
+    let activeHoliday: NyxHoliday?
+    @Bindable var catController: BlackCatController
     let showRoomHints: Bool
     let onSelectHotspot: (RoomHotspot) -> Void
     let onTapCyan: () -> Void
+    let onMoveFurniture: (RoomFurnitureKind, CGPoint) -> Void
+    let onMoveShelfFind: (String, CGPoint) -> Void
+    let onTapPlacedFind: (ShelfFind) -> Void
+    let onTapCat: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var breathe = false
@@ -29,7 +39,7 @@ struct RoomSceneView: View {
             let overlayScale = imgRect.width / 393.0
 
             ZStack(alignment: .topLeading) {
-                // 1. High-craft illustrated twilight room background
+                // 1. High-craft illustrated twilight room background + wall tint
                 Image("RoomBackground")
                     .resizable()
                     .scaledToFill()
@@ -37,13 +47,17 @@ struct RoomSceneView: View {
                     .clipped()
                     .accessibilityHidden(true)
 
-                // 2. Real astronomical moon phase calibrated over the upper-right window pane
+                RoomWallTintOverlay(tint: decor.wallTint, imgRect: imgRect)
+
+                // 2. Real astronomical moon phase + real weather inside the window glass
                 RealMoonPhaseView(phase: moonPhase, diameter: imgRect.width * 0.088)
                     .position(
                         x: imgRect.minX + 0.340 * imgRect.width,
                         y: imgRect.minY + 0.228 * imgRect.height
                     )
                     .allowsHitTesting(false)
+
+                WindowWeatherOverlay(weather: weather, imgRect: imgRect, reduceMotion: reduceMotion)
 
                 // 3. Calm candle & desk lamp warmth (mirrors real Home Assistant lights when connected)
                 RoomAmbientWarmthOverlay(
@@ -52,12 +66,32 @@ struct RoomSceneView: View {
                     reduceMotion: reduceMotion
                 )
 
+                RoomLightsDecorOverlay(style: decor.lightStyle, imgRect: imgRect, reduceMotion: reduceMotion)
+
+                SeasonalDecorOverlay(
+                    season: season,
+                    holiday: activeHoliday,
+                    imgRect: imgRect,
+                    overlayScale: overlayScale
+                )
+
                 // 3b. Gentle A/C air wisps mirroring real Home Assistant climate state
                 if let ac = liveRoomState?.ac, liveRoomState?.isConnected == true, ac.configured, ac.isOn {
                     RoomACOverlay(ac: ac, imgRect: imgRect, reduceMotion: reduceMotion)
                 }
 
-                // 4. Interactive room props (wall outfit hanger & desk phone)
+                // 3c. Custom floor rug beneath characters & movable furniture
+                RoomRugOverlay(style: decor.rugStyle, imgRect: imgRect)
+
+                // 4. Interactive room props + movable furniture
+                MovableFurnitureOverlay(
+                    decor: decor,
+                    isEditing: isEditingLayout,
+                    imgRect: imgRect,
+                    overlayScale: overlayScale,
+                    onMove: onMoveFurniture
+                )
+
                 WallOutfitHangerView(scale: overlayScale)
                     .position(
                         x: imgRect.minX + RoomHotspot.outfits.centerUV.x * imgRect.width,
@@ -73,22 +107,45 @@ struct RoomSceneView: View {
                     .allowsHitTesting(false)
 
                 // 5. Floor tap layer (outside hotspots & Nyx) to walk smoothly
-                Color.clear
-                    .frame(width: w, height: h)
-                    .contentShape(Rectangle())
-                    .gesture(
-                        SpatialTapGesture()
-                            .onEnded { value in
-                                let u = (value.location.x - imgRect.minX) / max(imgRect.width, 1)
-                                let v = (value.location.y - imgRect.minY) / max(imgRect.height, 1)
-                                guard v >= 0.57 else { return }
-                                controller.walkToUserTap(CGPoint(x: u, y: v), reduceMotion: reduceMotion)
-                            }
-                    )
+                if !isEditingLayout {
+                    Color.clear
+                        .frame(width: w, height: h)
+                        .contentShape(Rectangle())
+                        .gesture(
+                            SpatialTapGesture()
+                                .onEnded { value in
+                                    let u = (value.location.x - imgRect.minX) / max(imgRect.width, 1)
+                                    let v = (value.location.y - imgRect.minY) / max(imgRect.height, 1)
+                                    guard v >= 0.57 else { return }
+                                    controller.walkToUserTap(CGPoint(x: u, y: v), reduceMotion: reduceMotion)
+                                }
+                        )
 
-                // 6. Tappable room object hotspots (no tab bar — open everything from the room)
-                ForEach(RoomHotspot.allCases) { hotspot in
-                    hotspotButton(hotspot, imgRect: imgRect)
+                    // 6. Tappable room object hotspots (no tab bar — open everything from the room)
+                    ForEach(RoomHotspot.allCases) { hotspot in
+                        hotspotButton(hotspot, imgRect: imgRect)
+                    }
+                }
+
+                // 6a. Collected shelf finds placed anywhere in the room
+                PlacedShelfFindsOverlay(
+                    placedFinds: decor.placedShelfFinds,
+                    isEditing: isEditingLayout,
+                    imgRect: imgRect,
+                    overlayScale: overlayScale,
+                    onTapFind: onTapPlacedFind,
+                    onMoveFind: onMoveShelfFind
+                )
+
+                // 6ab. Unbothered Black Cat sleeping on everything
+                if decor.isBlackCatEnabled && !isEditingLayout {
+                    BlackCatRoomView(
+                        controller: catController,
+                        imgRect: imgRect,
+                        overlayScale: overlayScale,
+                        reduceMotion: reduceMotion,
+                        onTapCat: onTapCat
+                    )
                 }
 
                 // 6b. Weekly pretend Cyan visitor on the left-center rug

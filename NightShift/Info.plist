@@ -35,6 +35,10 @@
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Night Shift uses your approximate city-level location only when you turn on Real Weather to mirror real weather in Nyx's window. Coordinates are never saved or logged.</string>
+	<key>NSLocationDefaultAccuracyReduced</key>
+	<true/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSSupportsLiveActivities</key>

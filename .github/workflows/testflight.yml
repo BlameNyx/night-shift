@@ -132,6 +132,20 @@ jobs:
               except Exception:
                   pass
               sys.exit(1)
+
+          try:
+              certs_req = urllib.request.Request(
+                  "https://api.appstoreconnect.apple.com/v1/certificates?filter%5BcertificateType%5D=DEVELOPMENT,IOS_DEVELOPMENT&limit=200",
+                  headers={"Authorization": f"Bearer {token}"},
+              )
+              with urllib.request.urlopen(certs_req, timeout=30) as resp:
+                  certs_body = json.loads(resp.read().decode("utf-8", errors="replace"))
+                  pre_ids = [item.get("id") for item in certs_body.get("data", []) if item.get("id")]
+              with open(os.path.join(os.environ["RUNNER_TEMP"], "pre_dev_certs.json"), "w") as out:
+                  json.dump({"ids": pre_ids}, out)
+              print(f"Pre-existing development certificates snapshotted: {len(pre_ids)}")
+          except Exception as e:
+              print(f"Warning: could not snapshot pre-existing dev certs ({type(e).__name__})")
           EOF
 
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
@@ -193,6 +207,87 @@ jobs:
 
       - name: Clean up temporary signing files
         if: always()
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
-          rm -f "$RUNNER_TEMP"/AuthKey_*.p8 "$RUNNER_TEMP/ExportOptions.plist"
+          CLEAN_KEY_ID="$(printf '%s' "$ASC_KEY_ID" | tr -d '[:space:]')"
+          CLEAN_ISSUER_ID="$(printf '%s' "$ASC_ISSUER_ID" | tr -d '[:space:]')"
+          key_path="$RUNNER_TEMP/AuthKey_${CLEAN_KEY_ID}.p8"
+          snapshot_path="$RUNNER_TEMP/pre_dev_certs.json"
+          if [ -f "$key_path" ] && [ -f "$snapshot_path" ]; then
+            KEY_PATH="$key_path" KEY_ID="$CLEAN_KEY_ID" ISSUER_ID="$CLEAN_ISSUER_ID" SNAPSHOT_PATH="$snapshot_path" python3 - <<'EOF'
+          import base64, json, os, subprocess, time, urllib.error, urllib.request
+
+          def b64url(data: bytes) -> str:
+              return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+          def der_to_raw_rs(der: bytes) -> bytes:
+              if len(der) < 8 or der[0] != 0x30:
+                  raise ValueError("Unexpected DER sequence header")
+              idx = 2 if der[1] < 0x80 else 2 + (der[1] & 0x7F)
+              if der[idx] != 0x02:
+                  raise ValueError("Expected INTEGER for r")
+              r_len = der[idx + 1]
+              r = int.from_bytes(der[idx + 2 : idx + 2 + r_len], "big")
+              idx = idx + 2 + r_len
+              if der[idx] != 0x02:
+                  raise ValueError("Expected INTEGER for s")
+              s_len = der[idx + 1]
+              s = int.from_bytes(der[idx + 2 : idx + 2 + s_len], "big")
+              return r.to_bytes(32, "big") + s.to_bytes(32, "big")
+
+          try:
+              with open(os.environ["SNAPSHOT_PATH"]) as fp:
+                  pre_ids = set(json.load(fp).get("ids", []))
+
+              header = {"alg": "ES256", "kid": os.environ["KEY_ID"], "typ": "JWT"}
+              now = int(time.time())
+              payload = {
+                  "iss": os.environ["ISSUER_ID"],
+                  "iat": now,
+                  "exp": now + 300,
+                  "aud": "appstoreconnect-v1",
+              }
+              signing_input = (
+                  b64url(json.dumps(header, separators=(",", ":")).encode())
+                  + "."
+                  + b64url(json.dumps(payload, separators=(",", ":")).encode())
+              )
+              der_sig = subprocess.check_output(
+                  ["openssl", "dgst", "-sha256", "-sign", os.environ["KEY_PATH"]],
+                  input=signing_input.encode("ascii"),
+              )
+              token = signing_input + "." + b64url(der_to_raw_rs(der_sig))
+
+              list_req = urllib.request.Request(
+                  "https://api.appstoreconnect.apple.com/v1/certificates?filter%5BcertificateType%5D=DEVELOPMENT,IOS_DEVELOPMENT&limit=200",
+                  headers={"Authorization": f"Bearer {token}"},
+              )
+              with urllib.request.urlopen(list_req, timeout=30) as resp:
+                  certs_body = json.loads(resp.read().decode("utf-8", errors="replace"))
+                  new_ids = [
+                      item["id"]
+                      for item in certs_body.get("data", [])
+                      if item.get("id") and item["id"] not in pre_ids
+                  ]
+
+              revoked = 0
+              for cid in new_ids:
+                  del_req = urllib.request.Request(
+                      f"https://api.appstoreconnect.apple.com/v1/certificates/{cid}",
+                      headers={"Authorization": f"Bearer {token}"},
+                      method="DELETE",
+                  )
+                  try:
+                      with urllib.request.urlopen(del_req, timeout=30):
+                          revoked += 1
+                  except urllib.error.HTTPError:
+                      pass
+              print(f"Temporary CI development certificates revoked: {revoked} / {len(new_ids)}")
+          except Exception as e:
+              print(f"Warning: temporary dev cert cleanup skipped ({type(e).__name__})")
+          EOF
+          fi
+          rm -f "$RUNNER_TEMP"/AuthKey_*.p8 "$RUNNER_TEMP/ExportOptions.plist" "$RUNNER_TEMP/pre_dev_certs.json"
           rm -rf "$RUNNER_TEMP/NightShift.xcarchive" "$RUNNER_TEMP/export"

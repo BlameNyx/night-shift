@@ -33,10 +33,11 @@ struct OutfitsSheetView: View {
                     ZStack {
                         RoundedRectangle(cornerRadius: 24, style: .continuous)
                             .fill(
-                                LinearGradient(
-                                    colors: [Color(red: 0.20, green: 0.16, blue: 0.36), Color(red: 0.10, green: 0.08, blue: 0.20)],
-                                    startPoint: .top,
-                                    endPoint: .bottom
+                                RadialGradient(
+                                    colors: [Color(red: 0.25, green: 0.19, blue: 0.44), Color(red: 0.09, green: 0.07, blue: 0.18)],
+                                    center: .center,
+                                    startRadius: 20,
+                                    endRadius: 170
                                 )
                             )
                         NyxView(
@@ -48,7 +49,7 @@ struct OutfitsSheetView: View {
                             pose: roomController.pose == .walking ? .standing : roomController.pose,
                             isBlinking: roomController.isBlinking
                         )
-                        .frame(height: 210)
+                        .frame(height: 230)
                         .padding(.vertical, 12)
                     }
                     .frame(maxWidth: .infinity)

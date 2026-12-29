@@ -14,21 +14,17 @@ struct NightShiftLiveActivity: Widget {
             // Lock Screen / Banner card (kept well under Apple's 160pt height limit)
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 14) {
-                    NyxView(
-                        expression: context.state.state.expression,
-                        accessory: context.state.state.accessory,
-                        outfit: context.state.outfit,
-                        hoodieColor: context.state.hoodieColor,
-                        detailLevel: .medium
-                    )
-                    .frame(width: 60, height: 60)
-                    .background(Color(red: 0.145, green: 0.118, blue: 0.255))
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(Color(red: 0.56, green: 0.48, blue: 0.86).opacity(0.32), lineWidth: 1)
-                    )
-                    .accessibilityHidden(true)
+                    Image(context.state.state.portraitAssetName)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 60, height: 60)
+                        .background(Color.black)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .stroke(Color(red: 0.56, green: 0.48, blue: 0.86).opacity(0.32), lineWidth: 1)
+                        )
+                        .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text(context.state.title)
@@ -60,19 +56,15 @@ struct NightShiftLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    NyxView(
-                        expression: context.state.state.expression,
-                        accessory: context.state.state.accessory,
-                        outfit: context.state.outfit,
-                        hoodieColor: context.state.hoodieColor,
-                        detailLevel: .medium
-                    )
-                    .frame(width: 60, height: 60)
-                    .background(Color(red: 0.145, green: 0.118, blue: 0.255))
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .padding(.leading, 4)
-                    .padding(.top, 2)
-                    .accessibilityLabel("Nyx, \(context.state.state.displayName.lowercased())")
+                    Image(context.state.state.portraitAssetName)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 60, height: 60)
+                        .background(Color.black)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .padding(.leading, 4)
+                        .padding(.top, 2)
+                        .accessibilityLabel("Nyx, \(context.state.state.displayName.lowercased())")
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -100,31 +92,21 @@ struct NightShiftLiveActivity: Widget {
                         .padding(.top, 4)
                 }
             } compactLeading: {
-                NyxView(
-                    expression: context.state.state.expression,
-                    accessory: context.state.state.accessory,
-                    outfit: context.state.outfit,
-                    hoodieColor: context.state.hoodieColor,
-                    detailLevel: .compact
-                )
-                .frame(width: 34, height: 34)
-                .background(Color(red: 0.145, green: 0.118, blue: 0.255))
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .accessibilityLabel("Nyx")
+                Image(context.state.state.compactPortraitAssetName)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 34, height: 34)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .accessibilityLabel("Nyx")
             } compactTrailing: {
                 trailingReadout(context.state, font: .caption2.weight(.bold).monospacedDigit(), maxWidth: 54)
             } minimal: {
-                NyxView(
-                    expression: context.state.state.expression,
-                    accessory: context.state.state.accessory,
-                    outfit: context.state.outfit,
-                    hoodieColor: context.state.hoodieColor,
-                    detailLevel: .compact
-                )
-                .frame(width: 30, height: 30)
-                .background(Color(red: 0.145, green: 0.118, blue: 0.255))
-                .clipShape(Circle())
-                .accessibilityLabel("Nyx")
+                Image(context.state.state.compactPortraitAssetName)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 30, height: 30)
+                    .clipShape(Circle())
+                    .accessibilityLabel("Nyx")
             }
         }
     }

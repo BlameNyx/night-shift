@@ -25,7 +25,7 @@ struct RoomSceneView: View {
             let w = geo.size.width
             let h = geo.size.height
             let imgRect = aspectFillRect(container: CGSize(width: w, height: h), mediaAspect: imageAspect)
-            let baseHeight = imgRect.height * 0.275
+            let baseHeight = imgRect.height * 0.285
             let overlayScale = imgRect.width / 393.0
 
             ZStack(alignment: .topLeading) {
@@ -94,9 +94,10 @@ struct RoomSceneView: View {
                 // 6b. Weekly pretend Cyan visitor on the left-center rug
                 if cyanVisit.isVisiting {
                     let cyanX = imgRect.minX + 0.24 * imgRect.width
-                    let cyanY = imgRect.minY + 0.75 * imgRect.height
-                    let cyanDepth = max(0.86, min(1.06, 0.84 + (0.75 - 0.62) * 0.95))
-                    let cyanCenterY = cyanY - baseHeight * 0.44
+                    let cyanY = imgRect.minY + 0.76 * imgRect.height
+                    let cyanDepth = max(0.86, min(1.06, 0.84 + (0.76 - 0.62) * 0.95))
+                    let cyanHeight = baseHeight * 0.96
+                    let cyanCenterY = cyanY - cyanHeight * 0.44
                     let cyanBob: CGFloat = (breathe && !reduceMotion) ? -1.4 : 1.4
 
                     ZStack {
@@ -106,7 +107,7 @@ struct RoomSceneView: View {
                                 expression: cyanExpression,
                                 showGift: !cyanVisit.giftClaimed
                             )
-                            .frame(height: baseHeight)
+                            .frame(height: cyanHeight)
                             .scaleEffect(cyanDepth, anchor: .bottom)
                             .offset(y: cyanBob)
                             .shadow(color: Color.black.opacity(0.26), radius: 9, y: 6)
@@ -145,6 +146,8 @@ struct RoomSceneView: View {
                     let hitWidth = baseHeight * 0.62 * depthScale
                     let hitHeight = baseHeight * 1.02 * depthScale
                     let nyxCenterY = nyxScreenY - baseHeight * 0.44
+                    let isGroundedPose = (controller.pose == .sitting || controller.pose == .reading || controller.pose == .sleeping)
+                    let poseHeightScale: CGFloat = isGroundedPose ? 0.78 : 1.0
 
                     ZStack {
                         NyxView(
@@ -158,7 +161,7 @@ struct RoomSceneView: View {
                             isBlinking: controller.isBlinking,
                             moodSway: swayDegrees
                         )
-                        .frame(height: baseHeight)
+                        .frame(height: baseHeight * poseHeightScale)
                         .scaleEffect(x: controller.facingLeft ? -1 : 1, y: 1, anchor: .center)
                         .transaction { txn in
                             txn.animation = nil

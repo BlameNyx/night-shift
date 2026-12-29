@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Maps logical `nyx.svg` character coordinates into any SwiftUI view `CGRect`.
+/// Maps logical anime character coordinates into any SwiftUI view `CGRect`.
 public struct NyxCoord: Sendable {
     public let minX: CGFloat
     public let minY: CGFloat
@@ -41,14 +41,14 @@ public struct NyxCoord: Sendable {
 }
 
 public enum NyxViewport {
-    /// Full standing/walking/sitting/reading/sleeping character inside Her Room.
-    public static let fullBody = CGRect(x: -10, y: 2, width: 122, height: 226)
-    /// Full portrait (hair, face, choker, oversized hoodie, chest moon).
+    /// Slim ~5.5-head anime full-body viewport for Her Room poses.
+    public static let fullBody = CGRect(x: -14, y: 0, width: 130, height: 268)
+    /// Full portrait (hair, face, choker, upper hoodie/outfit, chest motif).
     public static let full = CGRect(x: -4, y: 2, width: 110, height: 156)
-    /// Expanded Dynamic Island & Lock Screen bust (head, choker, upper shoulders).
-    public static let medium = CGRect(x: 4, y: 2, width: 94, height: 114)
-    /// Compact & Minimal Dynamic Island (~32pt tight head-only crop).
-    public static let compact = CGRect(x: 13, y: 12, width: 76, height: 76)
+    /// Expanded Dynamic Island & Lock Screen bust (head, choker, shoulders, headgear).
+    public static let medium = CGRect(x: 4, y: 0, width: 94, height: 116)
+    /// Compact & Minimal Dynamic Island (~34pt tight head-only crop).
+    public static let compact = CGRect(x: 13, y: 11, width: 76, height: 76)
 
     public static func forDetail(_ detail: NyxDetailLevel) -> CGRect {
         switch detail {
@@ -60,8 +60,32 @@ public enum NyxViewport {
     }
 }
 
-// MARK: - Hair & Body Shapes (rebuilt from nyx.svg)
+// MARK: - Anime Head & Layered Hair Shapes
 
+/// Soft anime oval forehead tapering gracefully into delicate cheeks and chin.
+public struct NyxAnimeFaceShape: Shape {
+    public let viewport: CGRect
+
+    public init(viewport: CGRect = NyxViewport.full) {
+        self.viewport = viewport
+    }
+
+    public func path(in rect: CGRect) -> Path {
+        let c = NyxCoord(rect: rect, viewport: viewport)
+        var p = Path()
+        p.move(to: c.pt(23, 52))
+        p.addCurve(to: c.pt(51, 26), control1: c.pt(23, 33), control2: c.pt(35, 26))
+        p.addCurve(to: c.pt(79, 52), control1: c.pt(67, 26), control2: c.pt(79, 33))
+        p.addCurve(to: c.pt(72, 74), control1: c.pt(79, 62), control2: c.pt(76, 69))
+        p.addQuadCurve(to: c.pt(51, 84.5), control: c.pt(62, 82.5))
+        p.addQuadCurve(to: c.pt(30, 74), control: c.pt(40, 82.5))
+        p.addCurve(to: c.pt(23, 52), control1: c.pt(26, 69), control2: c.pt(23, 62))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// Flowing layered back hair for bust/portrait views with wispy tapered tips.
 public struct NyxBackHairShape: Shape {
     public let viewport: CGRect
 
@@ -72,17 +96,21 @@ public struct NyxBackHairShape: Shape {
     public func path(in rect: CGRect) -> Path {
         let c = NyxCoord(rect: rect, viewport: viewport)
         var p = Path()
-        p.move(to: c.pt(10, 58))
-        p.addCurve(to: c.pt(51, 6), control1: c.pt(6, 14), control2: c.pt(32, 6))
-        p.addCurve(to: c.pt(92, 58), control1: c.pt(70, 6), control2: c.pt(96, 14))
-        p.addCurve(to: c.pt(102, 152), control1: c.pt(91, 84), control2: c.pt(97, 118))
-        p.addLine(to: c.pt(0, 152))
-        p.addCurve(to: c.pt(10, 58), control1: c.pt(5, 118), control2: c.pt(11, 84))
+        p.move(to: c.pt(14, 54))
+        p.addCurve(to: c.pt(51, 10), control1: c.pt(10, 18), control2: c.pt(32, 10))
+        p.addCurve(to: c.pt(88, 54), control1: c.pt(70, 10), control2: c.pt(92, 18))
+        p.addCurve(to: c.pt(97, 134), control1: c.pt(89, 82), control2: c.pt(95, 108))
+        p.addQuadCurve(to: c.pt(85, 149), control: c.pt(94, 145))
+        p.addQuadCurve(to: c.pt(51, 152), control: c.pt(68, 154))
+        p.addQuadCurve(to: c.pt(17, 149), control: c.pt(34, 154))
+        p.addQuadCurve(to: c.pt(5, 134), control: c.pt(8, 145))
+        p.addCurve(to: c.pt(14, 54), control1: c.pt(7, 108), control2: c.pt(13, 82))
         p.closeSubpath()
         return p
     }
 }
 
+/// Long flowing anime back hair reaching waist level with layered curved wispy ends.
 public struct NyxFullBackHairShape: Shape {
     public let viewport: CGRect
 
@@ -93,16 +121,90 @@ public struct NyxFullBackHairShape: Shape {
     public func path(in rect: CGRect) -> Path {
         let c = NyxCoord(rect: rect, viewport: viewport)
         var p = Path()
-        p.move(to: c.pt(10, 58))
-        p.addCurve(to: c.pt(51, 6), control1: c.pt(6, 14), control2: c.pt(32, 6))
-        p.addCurve(to: c.pt(92, 58), control1: c.pt(70, 6), control2: c.pt(96, 14))
-        p.addCurve(to: c.pt(99, 166), control1: c.pt(91, 90), control2: c.pt(98, 128))
-        p.addQuadCurve(to: c.pt(3, 166), control: c.pt(51, 174))
-        p.addCurve(to: c.pt(10, 58), control1: c.pt(4, 128), control2: c.pt(11, 90))
+        p.move(to: c.pt(14, 54))
+        p.addCurve(to: c.pt(51, 9), control1: c.pt(10, 18), control2: c.pt(32, 9))
+        p.addCurve(to: c.pt(88, 54), control1: c.pt(70, 9), control2: c.pt(92, 18))
+        p.addCurve(to: c.pt(95, 144), control1: c.pt(89, 86), control2: c.pt(95, 114))
+        p.addQuadCurve(to: c.pt(86, 178), control: c.pt(96, 166))
+        p.addQuadCurve(to: c.pt(74, 170), control: c.pt(80, 182))
+        p.addQuadCurve(to: c.pt(51, 180), control: c.pt(62, 182))
+        p.addQuadCurve(to: c.pt(28, 170), control: c.pt(40, 182))
+        p.addQuadCurve(to: c.pt(16, 178), control: c.pt(22, 182))
+        p.addQuadCurve(to: c.pt(7, 144), control: c.pt(6, 166))
+        p.addCurve(to: c.pt(14, 54), control1: c.pt(7, 114), control2: c.pt(13, 86))
         p.closeSubpath()
         return p
     }
 }
+
+/// Slender layered cheek-framing hair locks tapering cleanly over shoulders.
+public struct NyxSideHairShape: Shape {
+    public let viewport: CGRect
+
+    public init(viewport: CGRect = NyxViewport.full) {
+        self.viewport = viewport
+    }
+
+    public func path(in rect: CGRect) -> Path {
+        let c = NyxCoord(rect: rect, viewport: viewport)
+        var p = Path()
+
+        // Left framing lock
+        p.move(to: c.pt(17, 50))
+        p.addCurve(to: c.pt(16, 118), control1: c.pt(13, 72), control2: c.pt(13, 98))
+        p.addQuadCurve(to: c.pt(22, 140), control: c.pt(17, 132))
+        p.addCurve(to: c.pt(26, 108), control1: c.pt(24, 130), control2: c.pt(26, 118))
+        p.addCurve(to: c.pt(25, 62), control1: c.pt(26, 90), control2: c.pt(25, 76))
+        p.addQuadCurve(to: c.pt(31, 48), control: c.pt(27, 55))
+        p.closeSubpath()
+
+        // Right framing lock
+        p.move(to: c.pt(85, 50))
+        p.addCurve(to: c.pt(86, 118), control1: c.pt(89, 72), control2: c.pt(89, 98))
+        p.addQuadCurve(to: c.pt(80, 140), control: c.pt(85, 132))
+        p.addCurve(to: c.pt(76, 108), control1: c.pt(78, 130), control2: c.pt(76, 118))
+        p.addCurve(to: c.pt(77, 62), control1: c.pt(76, 90), control2: c.pt(77, 76))
+        p.addQuadCurve(to: c.pt(71, 48), control: c.pt(75, 55))
+        p.closeSubpath()
+
+        return p
+    }
+}
+
+/// Multi-tuft wispy anime bangs parting slightly off-center above the eyes.
+public struct NyxBangsShape: Shape {
+    public let viewport: CGRect
+
+    public init(viewport: CGRect = NyxViewport.full) {
+        self.viewport = viewport
+    }
+
+    public func path(in rect: CGRect) -> Path {
+        let c = NyxCoord(rect: rect, viewport: viewport)
+        var p = Path()
+        p.move(to: c.pt(16, 56))
+        p.addCurve(to: c.pt(51, 14), control1: c.pt(15, 24), control2: c.pt(34, 14))
+        p.addCurve(to: c.pt(86, 56), control1: c.pt(68, 14), control2: c.pt(87, 24))
+        // Right temple sweep
+        p.addQuadCurve(to: c.pt(73, 45), control: c.pt(80, 52))
+        // Right wispy tuft
+        p.addQuadCurve(to: c.pt(64, 34), control: c.pt(69, 41))
+        p.addQuadCurve(to: c.pt(60, 48), control: c.pt(62, 42))
+        // Center-right delicate tuft
+        p.addQuadCurve(to: c.pt(53, 35), control: c.pt(56, 44))
+        p.addQuadCurve(to: c.pt(48, 49), control: c.pt(51, 42))
+        // Center-left parted tuft
+        p.addQuadCurve(to: c.pt(42, 34), control: c.pt(44, 43))
+        p.addQuadCurve(to: c.pt(32, 48), control: c.pt(38, 43))
+        // Left temple sweep
+        p.addQuadCurve(to: c.pt(28, 39), control: c.pt(30, 45))
+        p.addQuadCurve(to: c.pt(16, 56), control: c.pt(23, 50))
+        p.closeSubpath()
+        return p
+    }
+}
+
+// MARK: - Body & Outfit Shapes
 
 public struct NyxHoodBackShape: Shape {
     public let viewport: CGRect
@@ -114,9 +216,9 @@ public struct NyxHoodBackShape: Shape {
     public func path(in rect: CGRect) -> Path {
         let c = NyxCoord(rect: rect, viewport: viewport)
         var p = Path()
-        p.move(to: c.pt(20, 104))
-        p.addCurve(to: c.pt(51, 84), control1: c.pt(24, 88), control2: c.pt(38, 84))
-        p.addCurve(to: c.pt(82, 104), control1: c.pt(64, 84), control2: c.pt(78, 88))
+        p.move(to: c.pt(22, 108))
+        p.addCurve(to: c.pt(51, 86), control1: c.pt(26, 90), control2: c.pt(39, 86))
+        p.addCurve(to: c.pt(80, 108), control1: c.pt(63, 86), control2: c.pt(76, 90))
         p.closeSubpath()
         return p
     }
@@ -132,16 +234,16 @@ public struct NyxHoodieBodyShape: Shape {
     public func path(in rect: CGRect) -> Path {
         let c = NyxCoord(rect: rect, viewport: viewport)
         var p = Path()
-        p.move(to: c.pt(-2, 156))
-        p.addCurve(to: c.pt(42, 97), control1: c.pt(-2, 116), control2: c.pt(26, 100))
-        p.addQuadCurve(to: c.pt(60, 97), control: c.pt(51, 106))
-        p.addCurve(to: c.pt(104, 156), control1: c.pt(76, 100), control2: c.pt(104, 116))
+        p.move(to: c.pt(2, 158))
+        p.addCurve(to: c.pt(42, 98), control1: c.pt(4, 118), control2: c.pt(28, 101))
+        p.addQuadCurve(to: c.pt(60, 98), control: c.pt(51, 106))
+        p.addCurve(to: c.pt(100, 158), control1: c.pt(74, 101), control2: c.pt(98, 118))
         p.closeSubpath()
         return p
     }
 }
 
-/// Oversized black hoodie tunic for full-body Her Room poses.
+/// Relaxed oversized hoodie tunic for slim anime proportions (`y: 96...180`).
 public struct NyxOversizedHoodieTunicShape: Shape {
     public let viewport: CGRect
 
@@ -152,13 +254,13 @@ public struct NyxOversizedHoodieTunicShape: Shape {
     public func path(in rect: CGRect) -> Path {
         let c = NyxCoord(rect: rect, viewport: viewport)
         var p = Path()
-        p.move(to: c.pt(15, 168))
-        p.addCurve(to: c.pt(20, 112), control1: c.pt(15, 148), control2: c.pt(17, 126))
-        p.addCurve(to: c.pt(42, 96), control1: c.pt(22, 102), control2: c.pt(32, 98))
-        p.addQuadCurve(to: c.pt(60, 96), control: c.pt(51, 105))
-        p.addCurve(to: c.pt(82, 112), control1: c.pt(70, 98), control2: c.pt(80, 102))
-        p.addCurve(to: c.pt(87, 168), control1: c.pt(85, 126), control2: c.pt(87, 148))
-        p.addQuadCurve(to: c.pt(15, 168), control: c.pt(51, 176))
+        p.move(to: c.pt(22, 174))
+        p.addCurve(to: c.pt(24, 114), control1: c.pt(20, 152), control2: c.pt(21, 128))
+        p.addCurve(to: c.pt(42, 97), control1: c.pt(26, 103), control2: c.pt(33, 99))
+        p.addQuadCurve(to: c.pt(60, 97), control: c.pt(51, 105))
+        p.addCurve(to: c.pt(78, 114), control1: c.pt(69, 99), control2: c.pt(76, 103))
+        p.addCurve(to: c.pt(80, 174), control1: c.pt(81, 128), control2: c.pt(82, 152))
+        p.addQuadCurve(to: c.pt(22, 174), control: c.pt(51, 181))
         p.closeSubpath()
         return p
     }
@@ -174,19 +276,19 @@ public struct NyxKangarooPocketShape: Shape {
     public func path(in rect: CGRect) -> Path {
         let c = NyxCoord(rect: rect, viewport: viewport)
         var p = Path()
-        p.move(to: c.pt(34, 162))
-        p.addLine(to: c.pt(36, 150))
-        p.addQuadCurve(to: c.pt(42, 146), control: c.pt(38, 146))
-        p.addLine(to: c.pt(60, 146))
-        p.addQuadCurve(to: c.pt(66, 150), control: c.pt(64, 146))
-        p.addLine(to: c.pt(68, 162))
-        p.addQuadCurve(to: c.pt(34, 162), control: c.pt(51, 165))
+        p.move(to: c.pt(34, 168))
+        p.addLine(to: c.pt(37, 151))
+        p.addQuadCurve(to: c.pt(42, 147), control: c.pt(39, 147))
+        p.addLine(to: c.pt(60, 147))
+        p.addQuadCurve(to: c.pt(65, 151), control: c.pt(63, 147))
+        p.addLine(to: c.pt(68, 168))
+        p.addQuadCurve(to: c.pt(34, 168), control: c.pt(51, 171))
         p.closeSubpath()
         return p
     }
 }
 
-/// Fitted gothic bodice flaring into a layered A-line skirt with subtle scalloped hem.
+/// Fitted gothic bodice flaring into a layered A-line skirt (`y: 97...182`).
 public struct NyxGothicDressShape: Shape {
     public let viewport: CGRect
 
@@ -197,24 +299,24 @@ public struct NyxGothicDressShape: Shape {
     public func path(in rect: CGRect) -> Path {
         let c = NyxCoord(rect: rect, viewport: viewport)
         var p = Path()
-        p.move(to: c.pt(31, 102))
-        p.addQuadCurve(to: c.pt(42, 96), control: c.pt(36, 97))
-        p.addQuadCurve(to: c.pt(60, 96), control: c.pt(51, 104))
-        p.addQuadCurve(to: c.pt(71, 102), control: c.pt(66, 97))
-        p.addCurve(to: c.pt(66, 134), control1: c.pt(72, 114), control2: c.pt(68, 126))
-        p.addCurve(to: c.pt(88, 171), control1: c.pt(74, 144), control2: c.pt(83, 158))
-        p.addQuadCurve(to: c.pt(72, 175), control: c.pt(80, 177))
-        p.addQuadCurve(to: c.pt(51, 176), control: c.pt(62, 179))
-        p.addQuadCurve(to: c.pt(30, 175), control: c.pt(40, 179))
-        p.addQuadCurve(to: c.pt(14, 171), control: c.pt(22, 177))
-        p.addCurve(to: c.pt(36, 134), control1: c.pt(19, 158), control2: c.pt(28, 144))
-        p.addCurve(to: c.pt(31, 102), control1: c.pt(34, 126), control2: c.pt(30, 114))
+        p.move(to: c.pt(32, 102))
+        p.addQuadCurve(to: c.pt(42, 97), control: c.pt(37, 98))
+        p.addQuadCurve(to: c.pt(60, 97), control: c.pt(51, 105))
+        p.addQuadCurve(to: c.pt(70, 102), control: c.pt(65, 98))
+        p.addCurve(to: c.pt(64, 134), control1: c.pt(70, 114), control2: c.pt(66, 125))
+        p.addCurve(to: c.pt(86, 179), control1: c.pt(72, 146), control2: c.pt(82, 162))
+        p.addQuadCurve(to: c.pt(69, 183), control: c.pt(78, 185))
+        p.addQuadCurve(to: c.pt(51, 184), control: c.pt(60, 187))
+        p.addQuadCurve(to: c.pt(33, 183), control: c.pt(42, 187))
+        p.addQuadCurve(to: c.pt(16, 179), control: c.pt(24, 185))
+        p.addCurve(to: c.pt(38, 134), control1: c.pt(20, 162), control2: c.pt(30, 146))
+        p.addCurve(to: c.pt(32, 102), control1: c.pt(36, 125), control2: c.pt(32, 114))
         p.closeSubpath()
         return p
     }
 }
 
-/// Relaxed boxy oversized band tee (`y: 96...156`).
+/// Relaxed boxy oversized band tee (`y: 97...158`).
 public struct NyxBandShirtShape: Shape {
     public let viewport: CGRect
 
@@ -225,19 +327,19 @@ public struct NyxBandShirtShape: Shape {
     public func path(in rect: CGRect) -> Path {
         let c = NyxCoord(rect: rect, viewport: viewport)
         var p = Path()
-        p.move(to: c.pt(20, 155))
-        p.addCurve(to: c.pt(23, 110), control1: c.pt(19, 138), control2: c.pt(20, 120))
-        p.addCurve(to: c.pt(42, 96), control1: c.pt(25, 101), control2: c.pt(33, 97))
-        p.addQuadCurve(to: c.pt(60, 96), control: c.pt(51, 104))
-        p.addCurve(to: c.pt(79, 110), control1: c.pt(69, 97), control2: c.pt(77, 101))
-        p.addCurve(to: c.pt(82, 155), control1: c.pt(82, 120), control2: c.pt(83, 138))
-        p.addQuadCurve(to: c.pt(20, 155), control: c.pt(51, 160))
+        p.move(to: c.pt(23, 158))
+        p.addCurve(to: c.pt(25, 112), control1: c.pt(22, 140), control2: c.pt(23, 122))
+        p.addCurve(to: c.pt(42, 97), control1: c.pt(27, 102), control2: c.pt(34, 98))
+        p.addQuadCurve(to: c.pt(60, 97), control: c.pt(51, 105))
+        p.addCurve(to: c.pt(77, 112), control1: c.pt(68, 98), control2: c.pt(75, 102))
+        p.addCurve(to: c.pt(79, 158), control1: c.pt(79, 122), control2: c.pt(80, 140))
+        p.addQuadCurve(to: c.pt(23, 158), control: c.pt(51, 163))
         p.closeSubpath()
         return p
     }
 }
 
-/// Dark pleated mini skirt under the band tee (`y: 150...175`).
+/// Dark pleated mini skirt under the band tee (`y: 152...182`).
 public struct NyxPleatedSkirtShape: Shape {
     public let viewport: CGRect
 
@@ -248,16 +350,16 @@ public struct NyxPleatedSkirtShape: Shape {
     public func path(in rect: CGRect) -> Path {
         let c = NyxCoord(rect: rect, viewport: viewport)
         var p = Path()
-        p.move(to: c.pt(25, 150))
-        p.addLine(to: c.pt(77, 150))
-        p.addLine(to: c.pt(85, 173))
-        p.addQuadCurve(to: c.pt(17, 173), control: c.pt(51, 179))
+        p.move(to: c.pt(27, 152))
+        p.addLine(to: c.pt(75, 152))
+        p.addLine(to: c.pt(84, 180))
+        p.addQuadCurve(to: c.pt(18, 180), control: c.pt(51, 186))
         p.closeSubpath()
         return p
     }
 }
 
-/// Cozy buttoned pajama tunic with notch collar (`y: 96...158`).
+/// Cozy buttoned pajama tunic with notch collar (`y: 97...166`).
 public struct NyxPajamaTopShape: Shape {
     public let viewport: CGRect
 
@@ -268,14 +370,59 @@ public struct NyxPajamaTopShape: Shape {
     public func path(in rect: CGRect) -> Path {
         let c = NyxCoord(rect: rect, viewport: viewport)
         var p = Path()
-        p.move(to: c.pt(22, 156))
-        p.addCurve(to: c.pt(24, 111), control1: c.pt(21, 139), control2: c.pt(22, 121))
-        p.addCurve(to: c.pt(42, 96), control1: c.pt(26, 102), control2: c.pt(33, 98))
-        p.addLine(to: c.pt(51, 106))
-        p.addLine(to: c.pt(60, 96))
-        p.addCurve(to: c.pt(78, 111), control1: c.pt(69, 98), control2: c.pt(76, 102))
-        p.addCurve(to: c.pt(80, 156), control1: c.pt(80, 121), control2: c.pt(81, 139))
-        p.addQuadCurve(to: c.pt(22, 156), control: c.pt(51, 162))
+        p.move(to: c.pt(24, 165))
+        p.addCurve(to: c.pt(26, 113), control1: c.pt(23, 145), control2: c.pt(24, 124))
+        p.addCurve(to: c.pt(42, 97), control1: c.pt(28, 103), control2: c.pt(34, 99))
+        p.addLine(to: c.pt(51, 107))
+        p.addLine(to: c.pt(60, 97))
+        p.addCurve(to: c.pt(76, 113), control1: c.pt(68, 99), control2: c.pt(74, 103))
+        p.addCurve(to: c.pt(78, 165), control1: c.pt(78, 124), control2: c.pt(79, 145))
+        p.addQuadCurve(to: c.pt(24, 165), control: c.pt(51, 171))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// Bat-scalloped capelet for the Halloween witch outfit.
+public struct NyxWitchCapeShape: Shape {
+    public let viewport: CGRect
+
+    public init(viewport: CGRect = NyxViewport.fullBody) {
+        self.viewport = viewport
+    }
+
+    public func path(in rect: CGRect) -> Path {
+        let c = NyxCoord(rect: rect, viewport: viewport)
+        var p = Path()
+        p.move(to: c.pt(40, 98))
+        p.addLine(to: c.pt(62, 98))
+        p.addCurve(to: c.pt(86, 134), control1: c.pt(74, 104), control2: c.pt(82, 118))
+        p.addQuadCurve(to: c.pt(71, 130), control: c.pt(79, 139))
+        p.addQuadCurve(to: c.pt(51, 136), control: c.pt(61, 124))
+        p.addQuadCurve(to: c.pt(31, 130), control: c.pt(41, 124))
+        p.addQuadCurve(to: c.pt(16, 134), control: c.pt(23, 139))
+        p.addCurve(to: c.pt(40, 98), control1: c.pt(20, 118), control2: c.pt(28, 104))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// Pointed gothic witch hat crown for Halloween.
+public struct NyxWitchHatShape: Shape {
+    public let viewport: CGRect
+
+    public init(viewport: CGRect = NyxViewport.fullBody) {
+        self.viewport = viewport
+    }
+
+    public func path(in rect: CGRect) -> Path {
+        let c = NyxCoord(rect: rect, viewport: viewport)
+        var p = Path()
+        p.move(to: c.pt(24, 30))
+        p.addQuadCurve(to: c.pt(54, 4), control: c.pt(36, 14))
+        p.addQuadCurve(to: c.pt(76, 13), control: c.pt(65, 2))
+        p.addQuadCurve(to: c.pt(66, 12), control: c.pt(71, 10))
+        p.addQuadCurve(to: c.pt(78, 30), control: c.pt(70, 20))
         p.closeSubpath()
         return p
     }
@@ -291,59 +438,13 @@ public struct NyxHoodieCollarTrimShape: Shape {
     public func path(in rect: CGRect) -> Path {
         let c = NyxCoord(rect: rect, viewport: viewport)
         var p = Path()
-        p.move(to: c.pt(42, 97))
-        p.addQuadCurve(to: c.pt(60, 97), control: c.pt(51, 106))
+        p.move(to: c.pt(42, 98))
+        p.addQuadCurve(to: c.pt(60, 98), control: c.pt(51, 106))
         return p
     }
 }
 
-public struct NyxSideHairShape: Shape {
-    public let viewport: CGRect
-
-    public init(viewport: CGRect = NyxViewport.full) {
-        self.viewport = viewport
-    }
-
-    public func path(in rect: CGRect) -> Path {
-        let c = NyxCoord(rect: rect, viewport: viewport)
-        var p = Path()
-        p.move(to: c.pt(13, 60))
-        p.addCurve(to: c.pt(6, 150), control1: c.pt(10, 84), control2: c.pt(8, 112))
-        p.addLine(to: c.pt(18, 150))
-        p.addCurve(to: c.pt(22, 76), control1: c.pt(16, 120), control2: c.pt(18, 92))
-        p.closeSubpath()
-
-        p.move(to: c.pt(89, 60))
-        p.addCurve(to: c.pt(96, 150), control1: c.pt(92, 84), control2: c.pt(94, 112))
-        p.addLine(to: c.pt(84, 150))
-        p.addCurve(to: c.pt(80, 76), control1: c.pt(86, 120), control2: c.pt(84, 92))
-        p.closeSubpath()
-        return p
-    }
-}
-
-public struct NyxBangsShape: Shape {
-    public let viewport: CGRect
-
-    public init(viewport: CGRect = NyxViewport.full) {
-        self.viewport = viewport
-    }
-
-    public func path(in rect: CGRect) -> Path {
-        let c = NyxCoord(rect: rect, viewport: viewport)
-        var p = Path()
-        p.move(to: c.pt(17, 56))
-        p.addCurve(to: c.pt(51, 18), control1: c.pt(16, 26), control2: c.pt(36, 18))
-        p.addCurve(to: c.pt(85, 56), control1: c.pt(66, 18), control2: c.pt(86, 26))
-        p.addCurve(to: c.pt(67, 34), control1: c.pt(76, 50), control2: c.pt(70, 42))
-        p.addCurve(to: c.pt(33, 48), control1: c.pt(61, 43), control2: c.pt(47, 48))
-        p.addCurve(to: c.pt(17, 56), control1: c.pt(27, 49), control2: c.pt(21, 52))
-        p.closeSubpath()
-        return p
-    }
-}
-
-// MARK: - Eye Shapes (half-asleep almond from nyx.svg)
+// MARK: - Detailed Layered Anime Eyes
 
 public struct NyxIrisShape: Shape {
     public let viewport: CGRect
@@ -356,19 +457,19 @@ public struct NyxIrisShape: Shape {
 
     public func path(in rect: CGRect) -> Path {
         let c = NyxCoord(rect: rect, viewport: viewport)
-        let depth: CGFloat = 9.0 * openness
+        let depth: CGFloat = 9.4 * openness
         var p = Path()
 
-        p.move(to: c.pt(32, 58))
-        p.addLine(to: c.pt(46.5, 58))
-        p.addQuadCurve(to: c.pt(39.3, 58 + depth), control: c.pt(45.5, 58 + depth))
-        p.addQuadCurve(to: c.pt(32, 58), control: c.pt(33.1, 58 + depth))
+        p.move(to: c.pt(31.8, 55.6))
+        p.addQuadCurve(to: c.pt(45.6, 55.6), control: c.pt(38.7, 54.4))
+        p.addQuadCurve(to: c.pt(38.7, 55.6 + depth), control: c.pt(45.2, 55.6 + depth))
+        p.addQuadCurve(to: c.pt(31.8, 55.6), control: c.pt(32.2, 55.6 + depth))
         p.closeSubpath()
 
-        p.move(to: c.pt(55.5, 58))
-        p.addLine(to: c.pt(70, 58))
-        p.addQuadCurve(to: c.pt(62.8, 58 + depth), control: c.pt(69, 58 + depth))
-        p.addQuadCurve(to: c.pt(55.5, 58), control: c.pt(56.6, 58 + depth))
+        p.move(to: c.pt(56.4, 55.6))
+        p.addQuadCurve(to: c.pt(70.2, 55.6), control: c.pt(63.3, 54.4))
+        p.addQuadCurve(to: c.pt(63.3, 55.6 + depth), control: c.pt(69.8, 55.6 + depth))
+        p.addQuadCurve(to: c.pt(56.4, 55.6), control: c.pt(56.8, 55.6 + depth))
         p.closeSubpath()
         return p
     }
@@ -385,20 +486,10 @@ public struct NyxPupilShape: Shape {
 
     public func path(in rect: CGRect) -> Path {
         let c = NyxCoord(rect: rect, viewport: viewport)
-        let depth: CGFloat = 6.0 * openness
+        let ry: CGFloat = 3.2 * openness
         var p = Path()
-
-        p.move(to: c.pt(36, 58))
-        p.addLine(to: c.pt(43, 58))
-        p.addQuadCurve(to: c.pt(39.5, 58 + depth), control: c.pt(43, 58 + depth))
-        p.addQuadCurve(to: c.pt(36, 58), control: c.pt(36, 58 + depth))
-        p.closeSubpath()
-
-        p.move(to: c.pt(59.5, 58))
-        p.addLine(to: c.pt(66.5, 58))
-        p.addQuadCurve(to: c.pt(63, 58 + depth), control: c.pt(66.5, 58 + depth))
-        p.addQuadCurve(to: c.pt(59.5, 58), control: c.pt(59.5, 58 + depth))
-        p.closeSubpath()
+        p.addEllipse(in: c.ellipse(cx: 38.7, cy: 55.6 + ry * 1.15, rx: 3.1, ry: ry))
+        p.addEllipse(in: c.ellipse(cx: 63.3, cy: 55.6 + ry * 1.15, rx: 3.1, ry: ry))
         return p
     }
 }
@@ -415,13 +506,15 @@ public struct NyxEyelinerShape: Shape {
     public func path(in rect: CGRect) -> Path {
         let c = NyxCoord(rect: rect, viewport: viewport)
         var p = Path()
-        p.move(to: c.pt(27.5, 54.5 + tiltY * 0.4))
-        p.addLine(to: c.pt(32, 57.8 - tiltY * 0.2))
-        p.addLine(to: c.pt(47, 57.8 + tiltY))
+        // Left eye winged upper lash
+        p.move(to: c.pt(26.6, 53.0 + tiltY * 0.4))
+        p.addQuadCurve(to: c.pt(31.2, 55.8 - tiltY * 0.2), control: c.pt(28.8, 55.0))
+        p.addQuadCurve(to: c.pt(46.2, 56.2 + tiltY), control: c.pt(38.8, 53.8 + tiltY * 0.3))
 
-        p.move(to: c.pt(74.5, 54.5 + tiltY * 0.4))
-        p.addLine(to: c.pt(70, 57.8 - tiltY * 0.2))
-        p.addLine(to: c.pt(55, 57.8 + tiltY))
+        // Right eye winged upper lash
+        p.move(to: c.pt(75.4, 53.0 + tiltY * 0.4))
+        p.addQuadCurve(to: c.pt(70.8, 55.8 - tiltY * 0.2), control: c.pt(73.2, 55.0))
+        p.addQuadCurve(to: c.pt(55.8, 56.2 + tiltY), control: c.pt(63.2, 53.8 + tiltY * 0.3))
         return p
     }
 }
@@ -463,9 +556,9 @@ public struct NyxHeadphonesBandShape: Shape {
     public func path(in rect: CGRect) -> Path {
         let c = NyxCoord(rect: rect, viewport: viewport)
         var p = Path()
-        p.move(to: c.pt(16, 56))
-        p.addCurve(to: c.pt(51, 10), control1: c.pt(14, 20), control2: c.pt(32, 10))
-        p.addCurve(to: c.pt(86, 56), control1: c.pt(70, 10), control2: c.pt(88, 20))
+        p.move(to: c.pt(19, 56))
+        p.addCurve(to: c.pt(51, 11), control1: c.pt(17, 20), control2: c.pt(33, 11))
+        p.addCurve(to: c.pt(83, 56), control1: c.pt(69, 11), control2: c.pt(85, 20))
         return p
     }
 }
@@ -480,9 +573,9 @@ public struct NyxHardHatDomeShape: Shape {
     public func path(in rect: CGRect) -> Path {
         let c = NyxCoord(rect: rect, viewport: viewport)
         var p = Path()
-        p.move(to: c.pt(19, 36))
-        p.addCurve(to: c.pt(51, 10), control1: c.pt(19, 17), control2: c.pt(34, 10))
-        p.addCurve(to: c.pt(83, 36), control1: c.pt(68, 10), control2: c.pt(83, 17))
+        p.move(to: c.pt(19, 34))
+        p.addCurve(to: c.pt(51, 9), control1: c.pt(19, 16), control2: c.pt(34, 9))
+        p.addCurve(to: c.pt(83, 34), control1: c.pt(68, 9), control2: c.pt(83, 16))
         p.closeSubpath()
         return p
     }
@@ -497,6 +590,6 @@ public struct NyxHardHatBrimShape: Shape {
 
     public func path(in rect: CGRect) -> Path {
         let c = NyxCoord(rect: rect, viewport: viewport)
-        return Path(roundedRect: c.box(x: 13, y: 33.5, w: 76, h: 7.5), cornerRadius: c.len(4))
+        return Path(roundedRect: c.box(x: 13, y: 31.5, w: 76, h: 7.2), cornerRadius: c.len(3.8))
     }
 }

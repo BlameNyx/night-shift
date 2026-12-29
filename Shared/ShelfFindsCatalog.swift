@@ -8,6 +8,7 @@ public enum ShelfFindCategory: String, Codable, Hashable, Sendable, CaseIterable
     case timersAndFocus
     case cozyAndPokes
     case rareSurprise
+    case cyanGift
 
     public var displayName: String {
         switch self {
@@ -17,6 +18,7 @@ public enum ShelfFindCategory: String, Codable, Hashable, Sendable, CaseIterable
         case .timersAndFocus: "Timers & Focus"
         case .cozyAndPokes: "Cozy & Pokes"
         case .rareSurprise: "Rare Surprise"
+        case .cyanGift: "Cyan's Gifts"
         }
     }
 }
@@ -276,6 +278,56 @@ public enum ShelfFindsCatalog {
             accentRed: 0.72, accentGreen: 0.94, accentBlue: 0.98,
             category: .rareSurprise,
             story: "Folded out of midnight-blue scrap paper. She swears she didn't make it."
+        ),
+
+        // Cyan's Gifts (6 — awarded strictly by Cyan's weekly local pretend visits)
+        .init(
+            id: "cyan_snowglobe",
+            name: "Cyan's Mini Snowglobe",
+            symbolName: "snowflake.circle.fill",
+            accentRed: 0.25, accentGreen: 0.90, accentBlue: 1.00,
+            category: .cyanGift,
+            story: "Shake it and pale ice-blue glitter drifts over a tiny crescent moon."
+        ),
+        .init(
+            id: "cyan_cassette",
+            name: "Cyan's Mix Cassette",
+            symbolName: "recordingtape",
+            accentRed: 0.22, accentGreen: 0.85, accentBlue: 0.96,
+            category: .cyanGift,
+            story: "Labeled only '3 AM synths' in glowing cyan gel pen."
+        ),
+        .init(
+            id: "cyan_prism",
+            name: "Cyan Crystal Prism",
+            symbolName: "diamond.fill",
+            accentRed: 0.45, accentGreen: 0.94, accentBlue: 1.00,
+            category: .cyanGift,
+            story: "Throws a quiet aqua streak across the wall when the moon hits right."
+        ),
+        .init(
+            id: "cyan_tea_tin",
+            name: "Mint Midnight Tea Tin",
+            symbolName: "cup.and.saucer.fill",
+            accentRed: 0.34, accentGreen: 0.88, accentBlue: 0.92,
+            category: .cyanGift,
+            story: "Smells faintly like peppermint and cool rain. Zero caffeine."
+        ),
+        .init(
+            id: "cyan_keychain",
+            name: "Aqua Moon Keychain",
+            symbolName: "key.fill",
+            accentRed: 0.18, accentGreen: 0.86, accentBlue: 0.98,
+            category: .cyanGift,
+            story: "A tiny matching crescent charm Cyan clipped right onto the shelf."
+        ),
+        .init(
+            id: "cyan_postcard",
+            name: "Starlight Postcard",
+            symbolName: "envelope.fill",
+            accentRed: 0.52, accentGreen: 0.95, accentBlue: 1.00,
+            category: .cyanGift,
+            story: "Sent from across the hall in pretend land. Drawn with a crooked moon."
         ),
     ]
 

@@ -8,6 +8,7 @@ public struct NightShiftAttributes: ActivityAttributes, Sendable {
         public var line: String
         public var trailingText: String
         public var hoodieColor: NyxHoodieColor
+        public var outfit: NyxOutfit
         public var timerStartDate: Date?
         public var timerEndDate: Date?
         public var batteryPercent: Int?
@@ -21,6 +22,7 @@ public struct NightShiftAttributes: ActivityAttributes, Sendable {
             line: String? = nil,
             trailingText: String? = nil,
             hoodieColor: NyxHoodieColor = .gothicBlack,
+            outfit: NyxOutfit = .hoodie,
             timerStartDate: Date? = nil,
             timerEndDate: Date? = nil,
             batteryPercent: Int? = nil,
@@ -33,12 +35,30 @@ public struct NightShiftAttributes: ActivityAttributes, Sendable {
             self.line = line ?? state.previewLine
             self.trailingText = trailingText ?? state.previewTrailing
             self.hoodieColor = hoodieColor
+            self.outfit = outfit
             self.timerStartDate = timerStartDate
             self.timerEndDate = timerEndDate
             self.batteryPercent = batteryPercent
             self.updatedAt = updatedAt
             self.dueThoughtID = dueThoughtID
             self.targetContainer = targetContainer
+        }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            let state = try c.decodeIfPresent(NyxIslandState.self, forKey: .state) ?? .idle
+            self.state = state
+            self.title = try c.decodeIfPresent(String.self, forKey: .title) ?? state.previewTitle
+            self.line = try c.decodeIfPresent(String.self, forKey: .line) ?? state.previewLine
+            self.trailingText = try c.decodeIfPresent(String.self, forKey: .trailingText) ?? state.previewTrailing
+            self.hoodieColor = try c.decodeIfPresent(NyxHoodieColor.self, forKey: .hoodieColor) ?? .gothicBlack
+            self.outfit = try c.decodeIfPresent(NyxOutfit.self, forKey: .outfit) ?? .hoodie
+            self.timerStartDate = try c.decodeIfPresent(Date.self, forKey: .timerStartDate)
+            self.timerEndDate = try c.decodeIfPresent(Date.self, forKey: .timerEndDate)
+            self.batteryPercent = try c.decodeIfPresent(Int.self, forKey: .batteryPercent)
+            self.updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt)
+            self.dueThoughtID = try c.decodeIfPresent(String.self, forKey: .dueThoughtID)
+            self.targetContainer = try c.decodeIfPresent(String.self, forKey: .targetContainer)
         }
 
         public var isTimerActive: Bool {

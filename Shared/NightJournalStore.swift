@@ -195,6 +195,26 @@ public final class NightJournalStore: @unchecked Sendable {
         return (newlyAwardedFind, latestUpdatedPage)
     }
 
+    @discardableResult
+    public func awardCyanGift(findID: String, now: Date = .now) -> CollectedShelfFind? {
+        guard let find = ShelfFindsCatalog.find(withID: findID), find.category == .cyanGift else {
+            return nil
+        }
+        var finds = loadFinds()
+        if let existing = finds.first(where: { $0.findID == findID }) {
+            return existing
+        }
+        let collected = CollectedShelfFind(
+            findID: find.id,
+            nightKey: "cyan-\(find.id)",
+            foundAt: now,
+            reasonSummary: "Gift from Cyan during her weekly visit (pretend, on-device only)."
+        )
+        finds.append(collected)
+        saveFinds(finds)
+        return collected
+    }
+
     public func deleteDiaryPage(nightKey: String) {
         var pages = loadPages()
         pages.removeAll { $0.nightKey == nightKey }
@@ -237,7 +257,9 @@ public final class NightJournalStore: @unchecked Sendable {
             return (match, preferred.1)
         }
 
-        let allUncollected = ShelfFindsCatalog.allFinds.filter { !collectedIDs.contains($0.id) }
+        let allUncollected = ShelfFindsCatalog.allFinds.filter {
+            $0.category != .cyanGift && !collectedIDs.contains($0.id)
+        }
         if let fallback = allUncollected.randomElement() {
             return (fallback, "Added from her quiet night shelf.")
         }

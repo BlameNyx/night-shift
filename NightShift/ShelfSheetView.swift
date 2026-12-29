@@ -2,6 +2,9 @@ import SwiftUI
 
 struct ShelfSheetView: View {
     let collectedFinds: [CollectedShelfFind]
+    let cyanVisit: CyanVisitSnapshot
+    let onInviteCyan: () -> Void
+    let onEndCyanVisit: () -> Void
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedEntry: (find: ShelfFind, collected: CollectedShelfFind)?
@@ -36,9 +39,55 @@ struct ShelfSheetView: View {
                             Image(systemName: "sparkles")
                                 .foregroundStyle(goldPill)
                         }
-                        Text("One find a night, shaped by what really happened between 20:00 and 08:00 — plus rare surprises.")
+                        Text("One find a night, shaped by what really happened between 20:00 and 08:00 — plus rare surprises and Cyan's weekly gifts.")
                             .font(.caption)
                             .foregroundStyle(.white.opacity(0.68))
+                    }
+                    .padding(14)
+                    .background(cardSurface)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+
+                    // Cyan weekly pretend visit card (100% local, zero network)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text("Cyan Visits")
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(.white)
+                            Spacer()
+                            Text(cyanVisit.isVisiting ? "In the room" : "Away")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(cyanVisit.isVisiting ? Color(red: 0.04, green: 0.14, blue: 0.20) : .white.opacity(0.8))
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(cyanVisit.isVisiting ? Color(red: 0.45, green: 0.95, blue: 1.0) : Color.white.opacity(0.12))
+                                .clipShape(Capsule())
+                        }
+                        Text("100% local pretend visit — nothing leaves your iPhone. Tap Cyan on the rug when she visits to unwrap a gift.")
+                            .font(.caption2)
+                            .foregroundStyle(.white.opacity(0.66))
+                        HStack(spacing: 8) {
+                            if cyanVisit.isVisiting {
+                                Button(action: onEndCyanVisit) {
+                                    Text("Wave Goodbye")
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(.white)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 9)
+                                        .background(Color.white.opacity(0.14))
+                                        .clipShape(Capsule())
+                                }
+                            } else {
+                                Button(action: onInviteCyan) {
+                                    Text("Invite Cyan Over")
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(Color(red: 0.04, green: 0.14, blue: 0.20))
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 9)
+                                        .background(Color(red: 0.45, green: 0.95, blue: 1.0))
+                                        .clipShape(Capsule())
+                                }
+                            }
+                        }
                     }
                     .padding(14)
                     .background(cardSurface)

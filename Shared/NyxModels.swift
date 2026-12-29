@@ -70,8 +70,28 @@ public enum NyxOutfit: String, Codable, Hashable, Sendable, CaseIterable, Identi
     case blackDress
     case bandShirt
     case moonPajamas
+    case birthday
+    case halloween
+    case purim
+    case hanukkah
+    case newYear
 
     public var id: String { rawValue }
+
+    public var isHoliday: Bool {
+        switch self {
+        case .hoodie, .blackDress, .bandShirt, .moonPajamas: false
+        case .birthday, .halloween, .purim, .hanukkah, .newYear: true
+        }
+    }
+
+    public static var everydayOutfits: [NyxOutfit] {
+        [.hoodie, .blackDress, .bandShirt, .moonPajamas]
+    }
+
+    public static var holidayOutfits: [NyxOutfit] {
+        [.birthday, .halloween, .purim, .hanukkah, .newYear]
+    }
 
     public var displayName: String {
         switch self {
@@ -79,6 +99,11 @@ public enum NyxOutfit: String, Codable, Hashable, Sendable, CaseIterable, Identi
         case .blackDress: "Black Dress & Boots"
         case .bandShirt: "Band Shirt & Headphones"
         case .moonPajamas: "Moon Pajamas"
+        case .birthday: "Birthday Velvet & Crown"
+        case .halloween: "Halloween Witch"
+        case .purim: "Purim Masquerade"
+        case .hanukkah: "Hanukkah Knit Sweater"
+        case .newYear: "New Year Starlight"
         }
     }
 
@@ -88,13 +113,19 @@ public enum NyxOutfit: String, Codable, Hashable, Sendable, CaseIterable, Identi
         case .blackDress: "Gothic dress, dark tights & tall boots"
         case .bandShirt: "Oversized graphic tee, skirt & headphones"
         case .moonPajamas: "Cozy starry moon PJs & plush slippers"
+        case .birthday: "Plum velvet, satin bow & gold crown"
+        case .halloween: "Pointed witch hat & bat-scallop cape"
+        case .purim: "Ruffled royal collar & masquerade mask"
+        case .hanukkah: "Midnight-blue menorah knit & silver stripes"
+        case .newYear: "Champagne sparkle dress & twin-star band"
         }
     }
 
     public var defaultAccessory: NyxAccessory {
         switch self {
         case .bandShirt: .headphones
-        case .hoodie, .blackDress, .moonPajamas: .none
+        case .hoodie, .blackDress, .moonPajamas,
+             .birthday, .halloween, .purim, .hanukkah, .newYear: .none
         }
     }
 }

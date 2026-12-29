@@ -1,12 +1,14 @@
 import SwiftUI
 
 struct IslandPreviewGalleryView: View {
+    let outfit: NyxOutfit
     let hoodieColor: NyxHoodieColor
     let onSendToIsland: (NyxIslandState) -> Void
     @Environment(\.dismiss) private var dismiss
 
     private let bgColor = Color(red: 0.118, green: 0.094, blue: 0.220)   // #1e1838
     private let cardBlack = Color.black
+    private let portraitBg = Color(red: 0.145, green: 0.118, blue: 0.255)
     private let goldPill = Color(red: 1.000, green: 0.890, blue: 0.490)  // #ffe37d
     private let darkPill = Color(red: 0.149, green: 0.133, blue: 0.227)  // #26223a
 
@@ -46,17 +48,22 @@ struct IslandPreviewGalleryView: View {
                 .foregroundStyle(.white)
                 .accessibilityAddTraits(.isHeader)
 
-            Text("Tight-cropped shaded portraits fill the closed Dynamic Island pill cleanly on pure black.")
+            Text("Rebuilt anime SwiftUI vector portraits match your live outfit & hoodie in the Dynamic Island.")
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.68))
 
             HStack(spacing: 14) {
                 HStack(spacing: 10) {
-                    Image(NyxIslandState.music.compactPortraitAssetName)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 34, height: 34)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    NyxView(
+                        expression: NyxIslandState.music.expression,
+                        accessory: NyxIslandState.music.accessory,
+                        outfit: outfit,
+                        hoodieColor: hoodieColor,
+                        detailLevel: .compact
+                    )
+                    .frame(width: 34, height: 34)
+                    .background(portraitBg)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
 
                     Spacer(minLength: 24)
 
@@ -73,11 +80,16 @@ struct IslandPreviewGalleryView: View {
                     Circle()
                         .fill(cardBlack)
                         .frame(width: 37, height: 37)
-                    Image(NyxIslandState.idle.compactPortraitAssetName)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 30, height: 30)
-                        .clipShape(Circle())
+                    NyxView(
+                        expression: NyxIslandState.idle.expression,
+                        accessory: NyxIslandState.idle.accessory,
+                        outfit: outfit,
+                        hoodieColor: hoodieColor,
+                        detailLevel: .compact
+                    )
+                    .frame(width: 30, height: 30)
+                    .background(portraitBg)
+                    .clipShape(Circle())
                 }
 
                 Spacer()
@@ -90,11 +102,16 @@ struct IslandPreviewGalleryView: View {
                             Circle()
                                 .fill(cardBlack)
                                 .frame(width: 38, height: 38)
-                            Image(state.compactPortraitAssetName)
-                                .resizable()
-                                .scaledToFill()
-                                .frame(width: 32, height: 32)
-                                .clipShape(Circle())
+                            NyxView(
+                                expression: state.expression,
+                                accessory: state.accessory,
+                                outfit: outfit,
+                                hoodieColor: hoodieColor,
+                                detailLevel: .compact
+                            )
+                            .frame(width: 32, height: 32)
+                            .background(portraitBg)
+                            .clipShape(Circle())
                         }
                         Text(state.displayName)
                             .font(.system(size: 9, weight: .medium))
@@ -129,12 +146,16 @@ struct IslandPreviewGalleryView: View {
     private func expandedCard(for state: NyxIslandState) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 14) {
-                Image(state.portraitAssetName)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 60, height: 60)
-                    .background(cardBlack)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                NyxView(
+                    expression: state.expression,
+                    accessory: state.accessory,
+                    outfit: outfit,
+                    hoodieColor: hoodieColor,
+                    detailLevel: .medium
+                )
+                .frame(width: 60, height: 60)
+                .background(portraitBg)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(state.previewTitle)
@@ -192,12 +213,16 @@ struct IslandPreviewGalleryView: View {
                 .accessibilityAddTraits(.isHeader)
 
             HStack(spacing: 14) {
-                Image(NyxIslandState.charging.portraitAssetName)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 60, height: 60)
-                    .background(cardBlack)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                NyxView(
+                    expression: NyxIslandState.charging.expression,
+                    accessory: NyxIslandState.charging.accessory,
+                    outfit: outfit,
+                    hoodieColor: hoodieColor,
+                    detailLevel: .medium
+                )
+                .frame(width: 60, height: 60)
+                .background(portraitBg)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Night Shift")

@@ -3,13 +3,21 @@ import SwiftUI
 struct OutfitsSheetView: View {
     @Binding var selectedOutfit: NyxOutfit
     @Binding var selectedHoodie: NyxHoodieColor
+    let activeHoliday: NyxHoliday?
     @Bindable var roomController: RoomBehaviorController
     let onSelectOutfit: (NyxOutfit) -> Void
     let onSelectHoodie: (NyxHoodieColor) -> Void
+    let onBirthdayChanged: () -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var showLookPreview = false
+    @State private var savedBirthday: MonthDay? = UserBirthdayStore.shared.birthday
+    @State private var draftMonth: Int = UserBirthdayStore.shared.birthday?.month ?? 1
+    @State private var draftDay: Int = UserBirthdayStore.shared.birthday?.day ?? 1
+    @State private var birthdayFeedback: String?
+
+    private let monthNames = Calendar.current.monthSymbols
 
     private let panelNavy = Color(red: 0.086, green: 0.071, blue: 0.165)   // #16122a
     private let cardSurface = Color(red: 0.133, green: 0.110, blue: 0.239) // #221c3d
@@ -49,49 +57,45 @@ struct OutfitsSheetView: View {
                             .stroke(Color.white.opacity(0.08), lineWidth: 1)
                     )
 
-                    // 4 Outfits
+                    // Active holiday banner
+                    if let holiday = activeHoliday {
+                        Button {
+                            selectedOutfit = holiday.outfit
+                            onSelectOutfit(holiday.outfit)
+                            if roomController.accessory == .headphones {
+                                roomController.accessory = .none
+                            }
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "sparkles")
+                                    .foregroundStyle(darkInk)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Today is \(holiday.displayName)!")
+                                        .font(.subheadline.weight(.bold))
+                                        .foregroundStyle(darkInk)
+                                    Text("Tap to wear \(holiday.outfit.displayName)")
+                                        .font(.caption)
+                                        .foregroundStyle(darkInk.opacity(0.8))
+                                }
+                                Spacer()
+                                Image(systemName: "arrow.right.circle.fill")
+                                    .foregroundStyle(darkInk)
+                            }
+                            .padding(13)
+                            .background(goldPill)
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    // 4 Everyday Outfits
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Outfits")
+                        Text("Everyday Outfits")
                             .font(.headline)
                             .foregroundStyle(.white)
 
-                        ForEach(NyxOutfit.allCases) { outfit in
-                            let isSelected = selectedOutfit == outfit
-                            Button {
-                                let previous = selectedOutfit
-                                selectedOutfit = outfit
-                                onSelectOutfit(outfit)
-                                if outfit == .bandShirt {
-                                    roomController.accessory = .headphones
-                                } else if previous == .bandShirt && roomController.accessory == .headphones {
-                                    roomController.accessory = .none
-                                }
-                            } label: {
-                                HStack(spacing: 12) {
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text(outfit.displayName)
-                                            .font(.subheadline.weight(.bold))
-                                            .foregroundStyle(.white)
-                                        Text(outfit.subtitle)
-                                            .font(.caption)
-                                            .foregroundStyle(.white.opacity(0.68))
-                                    }
-                                    Spacer()
-                                    if isSelected {
-                                        Image(systemName: "checkmark.circle.fill")
-                                            .foregroundStyle(goldPill)
-                                            .font(.title3)
-                                    }
-                                }
-                                .padding(14)
-                                .background(isSelected ? violetPill : cardSurface)
-                                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                        .stroke(isSelected ? goldPill.opacity(0.7) : Color.clear, lineWidth: 1.5)
-                                )
-                            }
-                            .accessibilityLabel("Outfit: \(outfit.displayName)")
+                        ForEach(NyxOutfit.everydayOutfits) { outfit in
+                            outfitRow(outfit, badge: nil)
                         }
                     }
 
@@ -130,6 +134,24 @@ struct OutfitsSheetView: View {
                             }
                         }
                     }
+
+                    // 5 Holiday Outfits
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Holiday Outfits")
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                        Text("Wearable anytime. Purim & Hanukkah use Foundation's Hebrew calendar automatically.")
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(0.65))
+
+                        ForEach(NyxOutfit.holidayOutfits) { outfit in
+                            let isToday = (activeHoliday?.outfit == outfit)
+                            outfitRow(outfit, badge: isToday ? "Today" : nil)
+                        }
+                    }
+
+                    // Local-only birthday picker (never hardcoded, never sent anywhere)
+                    birthdayCard
 
                     // Collapsible pose & expression preview (keeps room clean without a tab bar)
                     DisclosureGroup(isExpanded: $showLookPreview) {
@@ -213,5 +235,146 @@ struct OutfitsSheetView: View {
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
         }
+    }
+
+    private func outfitRow(_ outfit: NyxOutfit, badge: String?) -> some View {
+        let isSelected = selectedOutfit == outfit
+        return Button {
+            let previous = selectedOutfit
+            selectedOutfit = outfit
+            onSelectOutfit(outfit)
+            if outfit == .bandShirt {
+                roomController.accessory = .headphones
+            } else if previous == .bandShirt && roomController.accessory == .headphones {
+                roomController.accessory = .none
+            }
+        } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Text(outfit.displayName)
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(.white)
+                        if let badge {
+                            Text(badge)
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(darkInk)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 2)
+                                .background(goldPill)
+                                .clipShape(Capsule())
+                        }
+                    }
+                    Text(outfit.subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.68))
+                }
+                Spacer()
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(goldPill)
+                        .font(.title3)
+                }
+            }
+            .padding(14)
+            .background(isSelected ? violetPill : cardSurface)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(isSelected ? goldPill.opacity(0.7) : Color.clear, lineWidth: 1.5)
+            )
+        }
+        .accessibilityLabel("Outfit: \(outfit.displayName)")
+    }
+
+    private var birthdayCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Your Birthday")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                Spacer()
+                if let savedBirthday {
+                    Text(savedBirthday.formattedLabel)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(goldPill)
+                }
+            }
+
+            Text("Saved only on this iPhone — never in code or GitHub.")
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.65))
+
+            HStack(spacing: 12) {
+                Picker("Month", selection: $draftMonth) {
+                    ForEach(1...12, id: \.self) { m in
+                        Text(monthNames[m - 1]).tag(m)
+                    }
+                }
+                .pickerStyle(.menu)
+                .tint(goldPill)
+                .background(Color.black.opacity(0.24))
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                Picker("Day", selection: $draftDay) {
+                    ForEach(1...31, id: \.self) { d in
+                        Text("\(d)").tag(d)
+                    }
+                }
+                .pickerStyle(.menu)
+                .tint(goldPill)
+                .background(Color.black.opacity(0.24))
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                Spacer()
+            }
+
+            HStack(spacing: 8) {
+                Button {
+                    if let md = MonthDay(month: draftMonth, day: draftDay) {
+                        UserBirthdayStore.shared.birthday = md
+                        savedBirthday = md
+                        birthdayFeedback = "Saved \(md.formattedLabel) locally."
+                        onBirthdayChanged()
+                    } else {
+                        birthdayFeedback = "That month doesn't have \(draftDay) days."
+                    }
+                } label: {
+                    Text("Save Birthday")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(darkInk)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(goldPill)
+                        .clipShape(Capsule())
+                }
+
+                if savedBirthday != nil {
+                    Button {
+                        UserBirthdayStore.shared.birthday = nil
+                        savedBirthday = nil
+                        birthdayFeedback = "Birthday cleared."
+                        onBirthdayChanged()
+                    } label: {
+                        Text("Clear")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.white.opacity(0.85))
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .background(Color.white.opacity(0.12))
+                            .clipShape(Capsule())
+                    }
+                }
+            }
+
+            if let birthdayFeedback {
+                Text(birthdayFeedback)
+                    .font(.caption2)
+                    .foregroundStyle(goldPill)
+            }
+        }
+        .padding(14)
+        .background(cardSurface)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }

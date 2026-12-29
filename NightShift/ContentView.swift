@@ -9,6 +9,9 @@ struct ContentView: View {
     @State private var moonPhase: MoonPhaseInfo = MoonPhaseCalculator.phase(for: .now)
     @State private var collectedFinds: [CollectedShelfFind] = NightJournalStore.shared.collectedFinds
     @State private var dueThoughtCount: Int = FourAMThoughtsStore.shared.dueThoughts().count
+    @State private var cyanVisit: CyanVisitSnapshot = CyanVisitStore.shared.loadSnapshot()
+    @State private var cyanExpression: CyanExpression = .smirk
+    @State private var activeHoliday: NyxHoliday? = HolidayCalendar.primaryHoliday(for: .now)
     @State private var showRoomHints = true
     @State private var hintsFadeTask: Task<Void, Never>?
 
@@ -38,8 +41,11 @@ struct ContentView: View {
                 hoodieColor: selectedHoodie,
                 moonPhase: moonPhase,
                 liveRoomState: manager.nasStatus,
+                cyanVisit: cyanVisit,
+                cyanExpression: cyanExpression,
                 showRoomHints: showRoomHints,
-                onSelectHotspot: handleHotspotTap
+                onSelectHotspot: handleHotspotTap,
+                onTapCyan: handleCyanTap
             )
             .ignoresSafeArea()
 
@@ -61,12 +67,16 @@ struct ContentView: View {
             OutfitsSheetView(
                 selectedOutfit: $selectedOutfit,
                 selectedHoodie: $selectedHoodie,
+                activeHoliday: activeHoliday,
                 roomController: roomController,
                 onSelectOutfit: { outfit in
                     manager.setOutfit(outfit)
                 },
                 onSelectHoodie: { color in
                     manager.setHoodieColor(color)
+                },
+                onBirthdayChanged: {
+                    activeHoliday = HolidayCalendar.primaryHoliday(for: .now)
                 }
             )
             .presentationDetents([.medium, .large])
@@ -80,9 +90,23 @@ struct ContentView: View {
             .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showShelfSheet) {
-            ShelfSheetView(collectedFinds: collectedFinds)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
+            ShelfSheetView(
+                collectedFinds: collectedFinds,
+                cyanVisit: cyanVisit,
+                onInviteCyan: {
+                    let ids = Set(collectedFinds.map(\.findID))
+                    cyanVisit = CyanVisitStore.shared.inviteVisitNow(collectedFindIDs: ids)
+                    cyanExpression = .smirk
+                    roomController.say("Cyan dropped by with something wrapped in aqua.", duration: 4.8, reduceMotion: reduceMotion)
+                },
+                onEndCyanVisit: {
+                    cyanVisit = CyanVisitStore.shared.endVisitNow()
+                    cyanExpression = .smirk
+                    roomController.say("Cyan waved goodbye. She'll be back next week.", duration: 4.2, reduceMotion: reduceMotion)
+                }
+            )
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showDiarySheet) {
             DiaryAndThoughtsSheetView(initialTab: diaryInitialTab) {
@@ -121,14 +145,14 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $showIslandGallery) {
-            IslandPreviewGalleryView(hoodieColor: selectedHoodie) { state in
+            IslandPreviewGalleryView(outfit: selectedOutfit, hoodieColor: selectedHoodie) { state in
                 roomController.applyManualSelection(
                     pose: state == .charging ? .sleeping : roomController.pose,
                     expression: state.expression,
                     accessory: state.accessory,
                     reduceMotion: reduceMotion
                 )
-                manager.startOrUpdatePreview(state: state, hoodieColor: selectedHoodie)
+                manager.startOrUpdatePreview(state: state, hoodieColor: selectedHoodie, outfit: selectedOutfit)
             }
         }
         .task {
@@ -306,9 +330,24 @@ struct ContentView: View {
         }
     }
 
+    private func handleCyanTap() {
+        if !cyanVisit.giftClaimed, let result = CyanVisitStore.shared.claimGift() {
+            cyanVisit = CyanVisitStore.shared.loadSnapshot()
+            collectedFinds = NightJournalStore.shared.collectedFinds
+            cyanExpression = .wink
+            roomController.say("Cyan brought \(result.find.name) for the shelf.", duration: 5.5, reduceMotion: reduceMotion)
+        } else {
+            cyanExpression = (cyanExpression == .smirk) ? .wink : .smirk
+            let line = CyanVisitStore.banterLines.randomElement() ?? "Cyan says hi."
+            roomController.say(line, duration: 4.5, reduceMotion: reduceMotion)
+        }
+    }
+
     private func refreshJournalAndThoughts(announce: Bool) {
         let outcome = NightJournalStore.shared.ensureNightlyShelfFindAndDiary()
         collectedFinds = NightJournalStore.shared.collectedFinds
+        cyanVisit = CyanVisitStore.shared.refreshSchedule(collectedFindIDs: Set(collectedFinds.map(\.findID)))
+        activeHoliday = HolidayCalendar.primaryHoliday(for: .now)
 
         let due = FourAMThoughtsStore.shared.dueThoughts()
         dueThoughtCount = due.count
@@ -317,6 +356,10 @@ struct ContentView: View {
             if let thought = due.first {
                 FourAMThoughtsStore.shared.markDelivered(thought.id)
                 roomController.say("You told me last night: \"\(thought.text)\"", duration: 6.5, reduceMotion: reduceMotion)
+            } else if let holiday = activeHoliday {
+                roomController.say(holiday.greetingLine, duration: 5.0, reduceMotion: reduceMotion)
+            } else if cyanVisit.isVisiting && !cyanVisit.giftClaimed {
+                roomController.say("Cyan dropped by with a gift. Tap her on the rug.", duration: 5.2, reduceMotion: reduceMotion)
             } else if outcome.newFind != nil {
                 roomController.say("Left something on the shelf for tonight.", duration: 5.0, reduceMotion: reduceMotion)
             }

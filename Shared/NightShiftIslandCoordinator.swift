@@ -165,6 +165,7 @@ public final class NightShiftIslandCoordinator: @unchecked Sendable {
                 line: snapshot.currentLine,
                 trailingText: Self.formatRemainingFallback(until: end, from: now),
                 hoodieColor: snapshot.hoodieColor,
+                outfit: snapshot.outfit,
                 timerStartDate: start,
                 timerEndDate: end,
                 batteryPercent: snapshot.batteryPercent,
@@ -179,6 +180,7 @@ public final class NightShiftIslandCoordinator: @unchecked Sendable {
                 line: snapshot.currentLine,
                 trailingText: trailing,
                 hoodieColor: snapshot.hoodieColor,
+                outfit: snapshot.outfit,
                 timerStartDate: nil,
                 timerEndDate: nil,
                 batteryPercent: snapshot.batteryPercent,
@@ -194,6 +196,7 @@ public final class NightShiftIslandCoordinator: @unchecked Sendable {
                     line: due.text,
                     trailingText: Self.formatClockTime(now),
                     hoodieColor: snapshot.hoodieColor,
+                    outfit: snapshot.outfit,
                     timerStartDate: nil,
                     timerEndDate: nil,
                     batteryPercent: snapshot.batteryPercent,
@@ -207,6 +210,7 @@ public final class NightShiftIslandCoordinator: @unchecked Sendable {
                 line: snapshot.currentLine,
                 trailingText: Self.formatClockTime(now),
                 hoodieColor: snapshot.hoodieColor,
+                outfit: snapshot.outfit,
                 timerStartDate: nil,
                 timerEndDate: nil,
                 batteryPercent: snapshot.batteryPercent,
@@ -520,7 +524,7 @@ public final class NightShiftIslandCoordinator: @unchecked Sendable {
         guard snapshot.outfit != outfit else { return }
         snapshot.outfit = outfit
         snapshot.lastUpdatedAt = now
-        saveSnapshot(snapshot)
+        _ = await pushOrUpdateIfActive(snapshot: snapshot, now: now)
     }
 
     @MainActor

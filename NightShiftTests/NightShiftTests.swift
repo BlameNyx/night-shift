@@ -248,11 +248,16 @@ final class NightShiftTests: XCTestCase {
     }
 
     func testAllOutfitsCountAndDefaults() {
-        XCTAssertEqual(NyxOutfit.allCases.count, 4)
+        XCTAssertEqual(NyxOutfit.allCases.count, 9)
+        XCTAssertEqual(NyxOutfit.everydayOutfits.count, 4)
+        XCTAssertEqual(NyxOutfit.holidayOutfits.count, 5)
         XCTAssertEqual(NyxOutfit.hoodie.defaultAccessory, .none)
         XCTAssertEqual(NyxOutfit.blackDress.defaultAccessory, .none)
         XCTAssertEqual(NyxOutfit.bandShirt.defaultAccessory, .headphones)
         XCTAssertEqual(NyxOutfit.moonPajamas.defaultAccessory, .none)
+        XCTAssertEqual(NyxOutfit.halloween.defaultAccessory, .none)
+        XCTAssertTrue(NyxOutfit.hanukkah.isHoliday)
+        XCTAssertFalse(NyxOutfit.hoodie.isHoliday)
     }
 
     @MainActor
@@ -292,10 +297,12 @@ final class NightShiftTests: XCTestCase {
         XCTAssertEqual(decoded.outfit, .hoodie)
     }
 
-    func testShelfCatalogHas24UniqueFindsAndOnePerNightLimit() {
+    func testShelfCatalogHas24NightlyPlus6CyanUniqueFindsAndOnePerNightLimit() {
         let finds = ShelfFindsCatalog.allFinds
-        XCTAssertEqual(finds.count, 24)
-        XCTAssertEqual(Set(finds.map(\.id)).count, 24)
+        XCTAssertEqual(finds.count, 30)
+        XCTAssertEqual(Set(finds.map(\.id)).count, 30)
+        XCTAssertEqual(finds.filter { $0.category != .cyanGift }.count, 24)
+        XCTAssertEqual(ShelfFindsCatalog.finds(in: .cyanGift).count, 6)
 
         let suiteName = "NightShiftTests.Shelf.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
@@ -622,5 +629,112 @@ final class NightShiftTests: XCTestCase {
         _ = controller.syncFromNASStatus(stopped, reduceMotion: true)
         XCTAssertFalse(controller.isMirroringLiveMusic)
         XCTAssertEqual(controller.accessory, .none)
+    }
+
+    // MARK: - Step 8: Holiday Calendar, Cyan Visits & Outfit ContentState
+
+    func testHolidayCalendarGregorianAndBirthday() {
+        let utc = TimeZone(secondsFromGMT: 0)!
+        let halloween = makeDate(year: 2026, month: 10, day: 31, hour: 12, minute: 0)
+        XCTAssertTrue(HolidayCalendar.activeHolidays(for: halloween, birthday: nil, timeZone: utc).contains(.halloween))
+
+        let nye = makeDate(year: 2026, month: 12, day: 31, hour: 12, minute: 0)
+        XCTAssertTrue(HolidayCalendar.activeHolidays(for: nye, birthday: nil, timeZone: utc).contains(.newYear))
+
+        let nyd = makeDate(year: 2027, month: 1, day: 1, hour: 12, minute: 0)
+        XCTAssertTrue(HolidayCalendar.activeHolidays(for: nyd, birthday: nil, timeZone: utc).contains(.newYear))
+
+        let bd = MonthDay(month: 7, day: 15)!
+        let bdayDate = makeDate(year: 2026, month: 7, day: 15, hour: 12, minute: 0)
+        XCTAssertEqual(HolidayCalendar.primaryHoliday(for: bdayDate, birthday: bd, timeZone: utc), .birthday)
+        XCTAssertNil(HolidayCalendar.primaryHoliday(for: bdayDate, birthday: nil, timeZone: utc))
+        XCTAssertNil(MonthDay(month: 2, day: 30))
+    }
+
+    func testHolidayCalendarHebrewPurimRegularAndLeapYear() {
+        let utc = TimeZone(secondsFromGMT: 0)!
+        var hebrew = Calendar(identifier: .hebrew)
+        hebrew.timeZone = utc
+
+        // 5786 (2026): regular year — Purim is 14 Adar (month 6)
+        let regularPurim = hebrew.date(from: DateComponents(year: 5786, month: 6, day: 14, hour: 12))!
+        XCTAssertTrue(HolidayCalendar.isPurim(regularPurim, timeZone: utc))
+
+        // 5787 (2027): leap year — 14 Adar I (month 6) is NOT Purim; 14 Adar II (month 7) IS Purim
+        let adarI14 = hebrew.date(from: DateComponents(year: 5787, month: 6, day: 14, hour: 12))!
+        let adarII14 = hebrew.date(from: DateComponents(year: 5787, month: 7, day: 14, hour: 12))!
+        XCTAssertFalse(HolidayCalendar.isPurim(adarI14, timeZone: utc))
+        XCTAssertTrue(HolidayCalendar.isPurim(adarII14, timeZone: utc))
+    }
+
+    func testHolidayCalendarHebrewHanukkahAllEightDays() {
+        let utc = TimeZone(secondsFromGMT: 0)!
+        var hebrew = Calendar(identifier: .hebrew)
+        hebrew.timeZone = utc
+
+        for hYear in [5785, 5786, 5787] {
+            let start = hebrew.date(from: DateComponents(year: hYear, month: 3, day: 25, hour: 12))!
+            let dayBefore = hebrew.date(byAdding: .day, value: -1, to: start)!
+            XCTAssertFalse(HolidayCalendar.isHanukkah(dayBefore, timeZone: utc), "Day before Hanukkah \(hYear)")
+            for offset in 0..<8 {
+                let d = hebrew.date(byAdding: .day, value: offset, to: start)!
+                XCTAssertTrue(HolidayCalendar.isHanukkah(d, timeZone: utc), "Hanukkah day \(offset + 1) of \(hYear)")
+            }
+            let dayAfter = hebrew.date(byAdding: .day, value: 8, to: start)!
+            XCTAssertFalse(HolidayCalendar.isHanukkah(dayAfter, timeZone: utc), "Day after Hanukkah \(hYear)")
+        }
+    }
+
+    func testCyanVisitWeeklyCadenceAndGiftClaim() {
+        let suiteName = "NightShiftTests.Cyan.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let cyanStore = CyanVisitStore(defaults: defaults)
+        let journal = NightJournalStore(defaults: defaults)
+        let day1 = makeDate(year: 2026, month: 12, day: 1, hour: 21, minute: 0)
+
+        let first = cyanStore.refreshSchedule(now: day1, collectedFindIDs: [])
+        XCTAssertTrue(first.isVisiting)
+        XCTAssertFalse(first.giftClaimed)
+        XCTAssertNotNil(first.pendingGiftID)
+
+        let claimed = cyanStore.claimGift(journal: journal, now: day1)
+        XCTAssertNotNil(claimed)
+        XCTAssertEqual(claimed?.find.category, .cyanGift)
+        XCTAssertNil(cyanStore.claimGift(journal: journal, now: day1))
+        XCTAssertEqual(journal.collectedFinds.count, 1)
+
+        let ended = cyanStore.endVisitNow()
+        XCTAssertFalse(ended.isVisiting)
+
+        let threeDaysLater = day1.addingTimeInterval(3 * 86_400)
+        XCTAssertFalse(cyanStore.refreshSchedule(now: threeDaysLater, collectedFindIDs: Set(journal.collectedFinds.map(\.findID))).isVisiting)
+
+        let eightDaysLater = day1.addingTimeInterval(8 * 86_400)
+        let nextVisit = cyanStore.refreshSchedule(now: eightDaysLater, collectedFindIDs: Set(journal.collectedFinds.map(\.findID)))
+        XCTAssertTrue(nextVisit.isVisiting)
+        XCTAssertNotEqual(nextVisit.pendingGiftID, claimed?.find.id)
+    }
+
+    func testContentStateBackwardsCompatibleDecodeAndOutfitUnder4KB() throws {
+        let legacyJSON = """
+        {"state":"music","title":"Music","line":"Spinning","trailingText":"♪","hoodieColor":"plum"}
+        """
+        let decoded = try JSONDecoder().decode(NightShiftAttributes.ContentState.self, from: Data(legacyJSON.utf8))
+        XCTAssertEqual(decoded.outfit, .hoodie)
+        XCTAssertEqual(decoded.hoodieColor, .plum)
+
+        let holidayState = NightShiftAttributes.ContentState(
+            state: .idle,
+            title: "Happy Hanukkah",
+            line: "Sweater's warm.",
+            trailingText: "22:00",
+            outfit: .hanukkah
+        )
+        let encoded = try JSONEncoder().encode(holidayState)
+        XCTAssertLessThan(encoded.count, 4096)
+        let redecoded = try JSONDecoder().decode(NightShiftAttributes.ContentState.self, from: encoded)
+        XCTAssertEqual(redecoded.outfit, .hanukkah)
     }
 }

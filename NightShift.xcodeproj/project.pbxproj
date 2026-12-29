@@ -45,6 +45,9 @@
 		E00000000000000000000061 /* NASBridgeConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000051 /* NASBridgeConfig.swift */; };
 		E00000000000000000000062 /* NASBridgeClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000052 /* NASBridgeClient.swift */; };
 		E00000000000000000000063 /* NASControlSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000053 /* NASControlSheetView.swift */; };
+		E00000000000000000000081 /* HolidayCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000061 /* HolidayCalendar.swift */; };
+		E00000000000000000000082 /* CyanVisitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000062 /* CyanVisitStore.swift */; };
+		E00000000000000000000083 /* CyanCharacterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000063 /* CyanCharacterView.swift */; };
 		E00000000000000000000011 /* NightShiftConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000001 /* NightShiftConstants.swift */; };
 		E00000000000000000000012 /* NightShiftAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000002 /* NightShiftAttributes.swift */; };
 		E00000000000000000000013 /* NightShiftWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000021 /* NightShiftWidgetBundle.swift */; };
@@ -65,6 +68,9 @@
 		E00000000000000000000043 /* NightJournalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0000000000000000000000F /* NightJournalStore.swift */; };
 		E00000000000000000000071 /* NASBridgeConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000051 /* NASBridgeConfig.swift */; };
 		E00000000000000000000072 /* NASBridgeClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000052 /* NASBridgeClient.swift */; };
+		E00000000000000000000091 /* HolidayCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000061 /* HolidayCalendar.swift */; };
+		E00000000000000000000092 /* CyanVisitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000062 /* CyanVisitStore.swift */; };
+		E00000000000000000000093 /* CyanCharacterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000063 /* CyanCharacterView.swift */; };
 		E00000000000000000000021 /* NightShiftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000031 /* NightShiftTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -120,6 +126,9 @@
 		D0000000000000000000000F /* NightJournalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightJournalStore.swift; sourceTree = "<group>"; };
 		D00000000000000000000051 /* NASBridgeConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NASBridgeConfig.swift; sourceTree = "<group>"; };
 		D00000000000000000000052 /* NASBridgeClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NASBridgeClient.swift; sourceTree = "<group>"; };
+		D00000000000000000000061 /* HolidayCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HolidayCalendar.swift; sourceTree = "<group>"; };
+		D00000000000000000000062 /* CyanVisitStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CyanVisitStore.swift; sourceTree = "<group>"; };
+		D00000000000000000000063 /* CyanCharacterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CyanCharacterView.swift; sourceTree = "<group>"; };
 		D00000000000000000000011 /* NightShiftApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightShiftApp.swift; sourceTree = "<group>"; };
 		D00000000000000000000012 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		D00000000000000000000013 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -215,6 +224,9 @@
 				D0000000000000000000000F /* NightJournalStore.swift */,
 				D00000000000000000000051 /* NASBridgeConfig.swift */,
 				D00000000000000000000052 /* NASBridgeClient.swift */,
+				D00000000000000000000061 /* HolidayCalendar.swift */,
+				D00000000000000000000062 /* CyanVisitStore.swift */,
+				D00000000000000000000063 /* CyanCharacterView.swift */,
 				D00000000000000000000006 /* SharedAssets.xcassets */,
 			);
 			path = Shared;
@@ -416,6 +428,9 @@
 				E0000000000000000000003C /* NightJournalStore.swift in Sources */,
 				E00000000000000000000061 /* NASBridgeConfig.swift in Sources */,
 				E00000000000000000000062 /* NASBridgeClient.swift in Sources */,
+				E00000000000000000000081 /* HolidayCalendar.swift in Sources */,
+				E00000000000000000000082 /* CyanVisitStore.swift in Sources */,
+				E00000000000000000000083 /* CyanCharacterView.swift in Sources */,
 				E00000000000000000000003 /* NightShiftApp.swift in Sources */,
 				E00000000000000000000004 /* ContentView.swift in Sources */,
 				E00000000000000000000007 /* LiveActivityPushManager.swift in Sources */,
@@ -458,6 +473,9 @@
 				E00000000000000000000043 /* NightJournalStore.swift in Sources */,
 				E00000000000000000000071 /* NASBridgeConfig.swift in Sources */,
 				E00000000000000000000072 /* NASBridgeClient.swift in Sources */,
+				E00000000000000000000091 /* HolidayCalendar.swift in Sources */,
+				E00000000000000000000092 /* CyanVisitStore.swift in Sources */,
+				E00000000000000000000093 /* CyanCharacterView.swift in Sources */,
 				E00000000000000000000013 /* NightShiftWidgetBundle.swift in Sources */,
 				E00000000000000000000014 /* NightShiftLiveActivity.swift in Sources */,
 				E0000000000000000000001C /* NightShiftWakeControl.swift in Sources */,

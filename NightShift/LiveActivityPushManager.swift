@@ -199,7 +199,7 @@ final class LiveActivityPushManager {
         }
     }
 
-    func startOrUpdatePreview(state: NyxIslandState, hoodieColor: NyxHoodieColor) {
+    func startOrUpdatePreview(state: NyxIslandState, hoodieColor: NyxHoodieColor, outfit: NyxOutfit? = nil) {
         let authInfo = ActivityAuthorizationInfo()
         areActivitiesEnabled = authInfo.areActivitiesEnabled
         guard authInfo.areActivitiesEnabled else {
@@ -222,6 +222,7 @@ final class LiveActivityPushManager {
         let contentState = NightShiftAttributes.ContentState(
             state: state,
             hoodieColor: hoodieColor,
+            outfit: outfit ?? snapshot.outfit,
             updatedAt: .now
         )
         let content = ActivityContent(state: contentState, staleDate: nil)

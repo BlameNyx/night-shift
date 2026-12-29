@@ -6,8 +6,11 @@ struct RoomSceneView: View {
     let hoodieColor: NyxHoodieColor
     let moonPhase: MoonPhaseInfo
     let liveRoomState: NASStatusSnapshot?
+    let cyanVisit: CyanVisitSnapshot
+    let cyanExpression: CyanExpression
     let showRoomHints: Bool
     let onSelectHotspot: (RoomHotspot) -> Void
+    let onTapCyan: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var breathe = false
@@ -22,7 +25,7 @@ struct RoomSceneView: View {
             let w = geo.size.width
             let h = geo.size.height
             let imgRect = aspectFillRect(container: CGSize(width: w, height: h), mediaAspect: imageAspect)
-            let baseHeight = imgRect.height * 0.245
+            let baseHeight = imgRect.height * 0.275
             let overlayScale = imgRect.width / 393.0
 
             ZStack(alignment: .topLeading) {
@@ -86,6 +89,46 @@ struct RoomSceneView: View {
                 // 6. Tappable room object hotspots (no tab bar — open everything from the room)
                 ForEach(RoomHotspot.allCases) { hotspot in
                     hotspotButton(hotspot, imgRect: imgRect)
+                }
+
+                // 6b. Weekly pretend Cyan visitor on the left-center rug
+                if cyanVisit.isVisiting {
+                    let cyanX = imgRect.minX + 0.24 * imgRect.width
+                    let cyanY = imgRect.minY + 0.75 * imgRect.height
+                    let cyanDepth = max(0.86, min(1.06, 0.84 + (0.75 - 0.62) * 0.95))
+                    let cyanCenterY = cyanY - baseHeight * 0.44
+                    let cyanBob: CGFloat = (breathe && !reduceMotion) ? -1.4 : 1.4
+
+                    ZStack {
+                        Button(action: onTapCyan) {
+                            CyanCharacterView(
+                                pose: cyanVisit.giftClaimed ? .waving : .standingWithGift,
+                                expression: cyanExpression,
+                                showGift: !cyanVisit.giftClaimed
+                            )
+                            .frame(height: baseHeight)
+                            .scaleEffect(cyanDepth, anchor: .bottom)
+                            .offset(y: cyanBob)
+                            .shadow(color: Color.black.opacity(0.26), radius: 9, y: 6)
+                        }
+                        .buttonStyle(.plain)
+                        .position(x: cyanX, y: cyanCenterY)
+                        .accessibilityLabel(cyanVisit.giftClaimed ? "Cyan, visiting Nyx" : "Cyan, holding a wrapped gift for the shelf")
+                        .accessibilityHint(cyanVisit.giftClaimed ? "Tap to hear Nyx chat about Cyan." : "Tap to unwrap Cyan's gift.")
+
+                        if !cyanVisit.giftClaimed {
+                            Text("Gift!")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(Color(red: 0.04, green: 0.14, blue: 0.20))
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(Color(red: 0.45, green: 0.95, blue: 1.0).opacity(0.95))
+                                .clipShape(Capsule())
+                                .shadow(color: .black.opacity(0.32), radius: 4, y: 2)
+                                .position(x: cyanX + 26 * overlayScale, y: cyanCenterY - baseHeight * 0.14 * cyanDepth)
+                                .allowsHitTesting(false)
+                        }
+                    }
                 }
 
                 // 7. Full-body ink-outlined cel-shaded Nyx with smooth movement + reactions
